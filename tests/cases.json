@@ -54,6 +54,15 @@
       "expect": "https://inspirehep.net/api/literature?q=topcite%201000%2B%20and%20a%20H%C3%A4nisch&sort=mostcited&size=25&page=3&fields=control_number%2Ctitles.title%2Cfirst_author.full_name%2Cauthor_count%2Ccollaborations.value%2Cearliest_date%2Cabstracts.value%2Carxiv_eprints.value%2Ctexkeys%2Ccitation_count"
     },
     {
+      "about": "A list's page as BibTeX, for the command",
+      "list_bibtex": [
+        "a J.M.Maldacena.1",
+        "mostrecent",
+        2
+      ],
+      "expect": "https://inspirehep.net/api/literature?q=a%20J.M.Maldacena.1&sort=mostrecent&size=25&page=2&format=bibtex"
+    },
+    {
       "about": "A paper, by its recid: `/api/literature/N` ignores `fields`",
       "paper": 451647,
       "expect": "https://inspirehep.net/api/literature?q=recid%3A451647&size=1&fields=control_number%2Ctitles.title%2Cauthors.full_name%2Cauthors.ids%2Cauthors.affiliations.value%2Ccollaborations.value%2Cearliest_date%2Cabstracts.value%2Carxiv_eprints%2Cdois.value%2Ctexkeys%2Ccitation_count%2Ccitation_count_without_self_citations%2Cpublication_info%2Cnumber_of_pages%2Creferences.record%2Cdocument_type%2Ckeywords%2Creport_numbers.value"
@@ -1139,5 +1148,27 @@
       "Spin  and\n unitary",
       "Spin and unitary"
     ]
+  ],
+  "bibtex_entries": [
+    {
+      "about": "Entries apart by blank lines, as INSPIRE writes them",
+      "text": "@article{A:2020a,\n    title = \"{X}\"\n}\n\n@article{B:2021b,\n    title = \"{Y}\"\n}\n",
+      "expect": [
+        "@article{A:2020a,\n    title = \"{X}\"\n}",
+        "@article{B:2021b,\n    title = \"{Y}\"\n}"
+      ]
+    },
+    {
+      "about": "Text before the first entry is left out; an `@` inside a line starts nothing",
+      "text": "\n\n@misc{C,\n    note = \"a @ b\"\n}",
+      "expect": [
+        "@misc{C,\n    note = \"a @ b\"\n}"
+      ]
+    },
+    {
+      "about": "No entries",
+      "text": "",
+      "expect": []
+    }
   ]
 }

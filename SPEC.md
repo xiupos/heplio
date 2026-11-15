@@ -1,7 +1,7 @@
 # Heplio
 
 What every Heplio program does, whatever its platform: [heplio-gtk](https://github.com/xiupos/heplio-gtk)
-for GNOME, and [heplio-ios](https://github.com/xiupos/heplio-ios). Heplio searches
+for GNOME, with its command `heplio`, and [heplio-ios](https://github.com/xiupos/heplio-ios). Heplio searches
 [INSPIRE-HEP](https://inspirehep.net) and shows what it finds. It keeps no papers: the user copies a
 paper's key, and adds it to a library with [refdir](https://github.com/xiupos/refdir). What it keeps
 is the queries the user saves.
@@ -37,7 +37,7 @@ that the user sees and can change it.
   the star of a query saved removes it, and every copy of it. The same `q` in another sort is
   another query.
 
-## INSPIRE (cases: `urls`, `paging`)
+## INSPIRE (cases: `urls`, `paging`, `bibtex_entries`)
 
 `https://inspirehep.net/api/literature`, with these parameters in this order:
 
@@ -48,6 +48,11 @@ that the user sees and can change it.
   `control_number,titles.title,authors.full_name,authors.ids,authors.affiliations.value,collaborations.value,earliest_date,abstracts.value,arxiv_eprints,dois.value,texkeys,citation_count,citation_count_without_self_citations,publication_info,number_of_pages,references.record,document_type,keywords,report_numbers.value`.
   `/api/literature/N` ignores `fields`.
 - **A paper's BibTeX**: `/api/literature/N?format=bibtex`, as INSPIRE writes it.
+- **A page of a list as BibTeX**, for the command: `q`, `sort`, `size=25`, `page`, and
+  `format=bibtex`. Its entries each start on a line that starts with `@`.
+- **One paper for an identifier**, for the command: `q` as typed (see Queries), `size=2`, and
+  `fields` as for a paper, or `control_number` alone when only its lists are wanted. One hit is
+  the paper; none, or two, is not one paper.
 
 Values are UTF-8, every byte percent-encoded but `A–Z a–z 0–9 - . _ ~`. `+` is `%2B`: INSPIRE
 reads a bare `+` as a space, and `topcite 1000+` would mean `topcite 1000`.
@@ -117,3 +122,28 @@ Key (if it has one), Copy BibTeX, Open on INSPIRE, Open on arXiv (if it has an a
   each DOI (opening it), Report Numbers, Pages, Type, Keywords.
 - Authors: each collaboration, opening its papers; the first ten authors with their
   affiliations, each opening the author's papers; then `N more on INSPIRE`, opening its page.
+
+## The command
+
+`heplio` does the same in a terminal, for a person or for refdir, whose `refdir add` takes keys
+as arguments and BibTeX on standard input (`-`).
+
+| Command | What |
+|---|---|
+| `heplio search QUERY…` | the papers a query finds: the words joined by spaces, then as typed |
+| `heplio show ID` | one paper, in detail |
+| `heplio refs ID`, `heplio cites ID` | its references, its citations |
+| `heplio saved [N]` | the saved queries, numbered from 1; the `N`th's papers, in its sort |
+
+- **Lists** take `--sort recent|cited|best` (`mostrecent`, the default, `mostcited`,
+  `bestmatch`; not `saved`, whose query has its sort) and `--limit N` (25, from 1 to 10,000),
+  and print one of: the papers, each its number, title, byline, date, citations, key, and the
+  start of its abstract, with `M of N results` on stderr; `--keys`, each paper's key on a line,
+  leaving out those without one, which stderr counts; `--bibtex`, INSPIRE's BibTeX entries,
+  apart by blank lines; `--count`, the number of results.
+- **`show`** prints what the paper pane shows, with every author and their affiliations;
+  `--keys` its key, `--bibtex` its BibTeX.
+- Pages are asked for one after another, 350 ms apart, until the limit, a page of fewer than 25,
+  or the 10,000th result.
+- Exit status: 0; 1 when nothing was found (no results, not one paper, no `N`th saved query,
+  no key); 2 when it could not run. Messages go to stderr.

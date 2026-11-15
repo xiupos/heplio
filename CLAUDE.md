@@ -1,15 +1,16 @@
 # Implementation Notes
 
-Heplio: a search of INSPIRE-HEP for GNOME (`heplio-gtk`). It keeps no papers: the user copies a
-paper's key and adds it with refdir (`~/Projects/refdir`), whose app this one follows in its
-layout, its code, and these notes. What the code does not say by itself: the reasons behind
-decisions, pitfalls, and how to test the app.
+Heplio: a search of INSPIRE-HEP, as a command (`heplio`) and a GNOME app (`heplio-gtk`). It keeps
+no papers: the user copies a paper's key and adds it with refdir (`~/Projects/refdir`), whose
+command and app these follow in their layout, their code, and these notes; or pipes the command's
+output on to it, `heplio search Q --bibtex | refdir add -`. What the code does not say by itself:
+the reasons behind decisions, pitfalls, and how to test the app.
 
-**Keep it small** (`wc -l src/*.rs src/bin/*/*.rs tests/*.rs`), never squeezing code to get
+**Keep it small** (`wc -l src/*.rs src/bin/*.rs src/bin/*/*.rs tests/*.rs`), never squeezing code to get
 there. No library, tags, notes, files, or PDFs: those are refdir's. A change of behaviour goes into
 `SPEC.md` first, with examples in `tests/cases.json`.
 
-The name is Heplio; `heplio` is the crate, `heplio-gtk` the app.
+The name is Heplio; `heplio` is the crate and the command, `heplio-gtk` the app.
 
 **Other programs.** [heplio-ios](https://github.com/xiupos/heplio-ios) (`~/Projects/heplio-ios`),
 the iOS app, implements `SPEC.md` again in Swift from this code, with a copy of
@@ -17,11 +18,15 @@ the iOS app, implements `SPEC.md` again in Swift from this code, with a copy of
 
 ## Layout
 
-One package: a library without GTK, and the app.
+One package: a library without GTK, and two binaries behind features (`cli`: clap; `gui`: gtk4,
+libadwaita, relm4), both on by default. Both turn on `settings` (`gio`, without GTK), for the
+saved queries. `cargo build --no-default-features --features cli` builds the command without GTK.
 
 | Path | Contents |
 |---|---|
-| `src/lib.rs` | Queries and the links typed, INSPIRE's requests, records, plain text, saving a query |
+| `src/lib.rs` | Queries and the links typed, INSPIRE's requests, records, a list's BibTeX, plain text, saving a query |
+| `src/settings.rs` | GSettings: opening them, the saved queries |
+| `src/bin/heplio.rs` | The command |
 | `src/bin/heplio-gtk/main.rs` | The window: places, the list and its pages, the sort, saved queries, the rows' actions |
 | `src/bin/heplio-gtk/paper.rs` | `PaperPane`: one paper |
 | `tests/cases.json`, `tests/cases.rs` | `SPEC.md`'s rules as examples, shared with heplio-ios, a section each |
@@ -48,7 +53,26 @@ Crates are renamed: `gtk` is gtk4 and `adw` is libadwaita. Check with `cargo tes
   updating it. INSPIRE's text is not quite TeX: HTML is undone first, and a bare `%` (`95% CL`
   would lose the rest), `&`, `#`, and an odd `$` are escaped. `\bar{t}` is `t` with U+0305.
 - **Saved queries** are GSettings (`queries`, `a(ss)`), not a file: there is no folder to keep them
-  in, and none is wanted for this alone.
+  in, and none is wanted for this alone. The command reads them through the same
+  `settings::open`, which gives None rather than a crash where no schema is.
+
+## Command
+
+- **Searching, not keeping**: `search`, `show`, `refs`, `cites`, `saved`. What a library does
+  (adding, PDFs, an `.aux`'s keys) is refdir's, and what it prints is what refdir takes: `--keys`
+  for `xargs refdir add`, `--bibtex` for `refdir add -`, which refuses a paper it has.
+- **`--bibtex` asks for the list's BibTeX** (`format=bibtex`), a page of 25 at a time, not each
+  paper's: one request a page. It has no total, so its pages end at a short page, the limit, or
+  INSPIRE's 10,000th result (`has_more(u64::MAX, page)`). `bibtex_entries` splits a page at the
+  lines that start with `@`, so that `--limit` cuts between entries.
+- **Pauses** of 350 ms before each request but the first, as refdir's command does: INSPIRE
+  allows about 15 per 5 seconds. `refs` and `cites` ask first for the paper's recid alone
+  (`lookup`, `fields=control_number`): a collaboration's `authors` are megabytes.
+- **One paper** for `show`, `refs`, and `cites`: two are asked for, to tell one from many.
+- **Output.** Bold and dim only on a terminal, without `NO_COLOR`; lines wrapped to `$COLUMNS`,
+  else 80, at most 100. Counts and messages go to stderr, so that a pipe gets only papers.
+- **Exit status** as refdir's: 0; 1 when nothing was found (no results, no one paper, no such
+  saved query); 2 when it could not run (INSPIRE, the settings).
 
 ## App
 
@@ -110,10 +134,13 @@ Drive it with `xdotool`, and look with `DISPLAY=:99 import -window root /tmp/hv/
 - `HTTPS_PROXY=http://127.0.0.1:9` in the app's environment makes every request fail.
 - Keys: `xdotool key` without `--window`, to the window with the focus; with `--window`, the
   events are synthetic, which GTK ignores.
+- The command needs no display: pipe it into a library of its own,
+  `heplio search Q --bibtex | refdir --library /tmp/hv/lib add -`, and give it the app's test
+  settings, for `saved`, with `GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME=/tmp/hv/config`.
 - Another `heplio-gtk` may be the user's own: stop only those whose environment has `DISPLAY=:99`.
 
 ## Not verified
 
 - The 429 message
-- The 10,000-result limit at the end of a long list
+- The 10,000-result limit at the end of a long list, in the app and the command
 - Opening links in the browser

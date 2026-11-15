@@ -30,6 +30,8 @@ fn urls() {
     for c in cases("urls") {
         let url = if let Some(l) = c.get("list") {
             heplio::list_url(&query(l), l[2].as_u64().unwrap() as u32)
+        } else if let Some(l) = c.get("list_bibtex") {
+            heplio::list_bibtex_url(&query(l), l[2].as_u64().unwrap() as u32)
         } else if let Some(recid) = c.get("paper") {
             heplio::paper_url(recid.as_u64().unwrap())
         } else if let Some(recid) = c.get("bibtex") {
@@ -38,6 +40,14 @@ fn urls() {
             query(&c["site"]).url()
         };
         assert_eq!(url, s(&c["expect"]), "{}", c["about"]);
+    }
+}
+
+#[test]
+fn bibtex_entries() {
+    for c in cases("bibtex_entries") {
+        let expect: Vec<&str> = c["expect"].as_array().unwrap().iter().map(s).collect();
+        assert_eq!(heplio::bibtex_entries(s(&c["text"])), expect, "{}", c["about"]);
     }
 }
 

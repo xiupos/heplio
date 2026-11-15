@@ -5,14 +5,14 @@ mod paper;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
-use heplio::{Query, Record};
+use heplio::{Query, Record, settings};
 use paper::PaperPane;
 use relm4::actions::{AccelsPlus, RelmAction, RelmActionGroup};
 use relm4::factory::{DynamicIndex, FactoryComponent, FactorySender, FactoryVecDeque};
 use relm4::prelude::*;
 use relm4::typed_view::list::{RelmListItem, TypedListView};
 
-const APP_ID: &str = "net.xiupos.Heplio";
+const APP_ID: &str = settings::ID;
 
 relm4::new_action_group!(WindowActions, "win");
 relm4::new_stateless_action!(SearchAction, WindowActions, "search");
@@ -78,20 +78,6 @@ pub enum RowAction {
     CopyBibtex,
     OpenInspire,
     OpenArxiv,
-}
-
-/// The app's settings, by the schema `build.rs` compiles, which has this build's keys, while it is
-/// there; else by the installed one
-fn settings() -> gio::Settings {
-    let installed = gio::SettingsSchemaSource::default();
-    let built = gio::SettingsSchemaSource::from_directory(env!("SCHEMA_DIR"), installed.as_ref(), false).ok();
-    let schema = built.and_then(|s| s.lookup(APP_ID, false)).or_else(|| installed?.lookup(APP_ID, true));
-    gio::Settings::new_full(&schema.expect("the app's settings schema"), None::<&gio::SettingsBackend>, None)
-}
-
-fn saved_queries(settings: &gio::Settings) -> Vec<Query> {
-    let saved: Vec<(String, String)> = settings.value("queries").get().unwrap_or_default();
-    saved.into_iter().map(|(q, sort)| Query { q, sort }).collect()
 }
 
 fn sort_name(sort: &str) -> &str {
@@ -375,8 +361,7 @@ impl App {
     }
 
     fn write_saved(&self) {
-        let saved: Vec<(String, String)> = self.saved.iter().map(|q| (q.q.clone(), q.sort.clone())).collect();
-        self.settings.set_value("queries", &saved.to_variant()).ok();
+        settings::set_saved(&self.settings, &self.saved);
     }
 
     fn fill_places(&mut self, widgets: &AppWidgets) {
@@ -631,7 +616,7 @@ impl Component for App {
         gtk::IconTheme::for_display(&WidgetExt::display(&root))
             .add_search_path(concat!(env!("CARGO_MANIFEST_DIR"), "/data/icons"));
 
-        let settings = settings();
+        let settings = settings::open().expect("the app's settings schema");
         let s = sender.clone();
         settings.connect_changed(Some("sort"), move |_, _| s.input(Msg::Sort));
         let s = sender.clone();
@@ -640,7 +625,7 @@ impl Component for App {
         list.selection_model.set_autoselect(false);
         list.selection_model.set_can_unselect(true);
         let mut model = App {
-            saved: saved_queries(&settings),
+            saved: settings::saved(&settings),
             settings,
             places: FactoryVecDeque::builder().launch(gtk::ListBox::new()).detach(),
             query: None,
@@ -744,7 +729,7 @@ impl Component for App {
                 }
             }
             Msg::Saved => {
-                self.saved = saved_queries(&self.settings);
+                self.saved = settings::saved(&self.settings);
                 self.fill_places(widgets);
             }
             Msg::ToggleSaved => {

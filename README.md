@@ -1,6 +1,6 @@
 # heplio-gtk
 
-Search [INSPIRE-HEP](https://inspirehep.net) for papers, on GNOME.
+Search [INSPIRE-HEP](https://inspirehep.net) for papers: a GNOME app, and a command.
 
 Heplio shows what INSPIRE finds, in three panes as mail apps have them: the places (INSPIRE, and
 the queries you saved), the papers a query finds, with the start of their abstracts, and the
@@ -32,12 +32,31 @@ Heplio is not affiliated with INSPIRE.
 
 The saved queries and the sort are settings (GSettings, `net.xiupos.Heplio`).
 
-## Building
+## The command
 
-Rust 1.88 or later, GTK 4.12, and libadwaita 1.8.
+`heplio` searches in a terminal, and hands what it finds to refdir:
 
 ```
-cargo run --release
+heplio search a J.M.Maldacena.1 --sort cited          # the papers, with the start of their abstracts
+heplio show 1207.7214                                 # one paper, in detail
+heplio search 'a E.Witten.1 and de > today - 7' --bibtex | refdir add -   # this week's, into the library
+heplio refs 1207.7214 --limit 200 --bibtex | refdir add -                 # a paper's references
+heplio cites Maldacena:1997re --sort cited --keys     # keys, one a line: | xargs refdir add
+heplio saved                                          # the queries saved in the app
+heplio saved 1 --bibtex | refdir add -
+heplio search 'topcite 1000+' --count
+```
+
+Lists give 25 papers unless `--limit` says otherwise. Exit status: 0, 1 when nothing was found,
+2 when it could not run.
+
+## Building
+
+Rust 1.88 or later. The app needs GTK 4.12 and libadwaita 1.8; both need GLib.
+
+```
+cargo build --release                                       # both
+cargo build --release --no-default-features --features cli  # the command only, without GTK
 meson setup build && meson compile -C build    # with the desktop entry, icon, and settings schema
 sudo meson install -C build --no-rebuild
 ```

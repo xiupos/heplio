@@ -2,6 +2,9 @@
 //! records a search gives, the TeX of titles and abstracts as plain text, and the saved queries.
 //! Requests block (`ureq`); nothing here knows GTK
 
+#[cfg(feature = "settings")]
+pub mod settings;
+
 use serde::Deserialize;
 use serde_json::Value;
 use std::fmt::Write as _;
@@ -83,9 +86,31 @@ pub fn list_url(query: &Query, page: u32) -> String {
     format!("{API}?q={q}&sort={sort}&size={PAGE}&page={page}&fields={}", encode(LIST_FIELDS))
 }
 
+/// A page of a list, as INSPIRE's BibTeX
+pub fn list_bibtex_url(query: &Query, page: u32) -> String {
+    let (q, sort) = (encode(query.q.trim()), encode(&query.sort));
+    format!("{API}?q={q}&sort={sort}&size={PAGE}&page={page}&format=bibtex")
+}
+
+/// The papers `q` finds, at most `size`, with `fields`
+fn papers_url(q: &str, size: u32, fields: &str) -> String {
+    format!("{API}?q={}&size={size}&fields={}", encode(q.trim()), encode(fields))
+}
+
 /// A paper, with all its pane shows: `/api/literature/N` ignores `fields`
 pub fn paper_url(recid: u64) -> String {
-    format!("{API}?q=recid%3A{recid}&size=1&fields={}", encode(PAPER_FIELDS))
+    papers_url(&format!("recid:{recid}"), 1, PAPER_FIELDS)
+}
+
+/// The papers an identifier finds, as `query` reads it, with all their details: two at most, to
+/// tell one from many
+pub fn find(id: &str) -> Result<Vec<Record>, String> {
+    Ok(parse(&get(&papers_url(&query(id), 2, PAPER_FIELDS))?)?.1)
+}
+
+/// The same, with only their recids: for a paper's lists
+pub fn lookup(id: &str) -> Result<Vec<Record>, String> {
+    Ok(parse(&get(&papers_url(&query(id), 2, "control_number"))?)?.1)
 }
 
 pub fn bibtex_url(recid: u64) -> String {
@@ -110,6 +135,27 @@ pub fn paper(recid: u64) -> Result<Record, String> {
 /// A paper's BibTeX, as INSPIRE writes it
 pub fn bibtex(recid: u64) -> Result<String, String> {
     get(&bibtex_url(recid)).map(|b| b.trim().to_owned() + "\n")
+}
+
+/// A page of a list, as INSPIRE's BibTeX entries
+pub fn list_bibtex(query: &Query, page: u32) -> Result<Vec<String>, String> {
+    Ok(bibtex_entries(&get(&list_bibtex_url(query, page))?))
+}
+
+/// INSPIRE's BibTeX, an entry each: each starts on a line that starts with `@`
+pub fn bibtex_entries(text: &str) -> Vec<String> {
+    let mut entries: Vec<String> = Vec::new();
+    for line in text.lines() {
+        match entries.last_mut() {
+            Some(entry) if !line.starts_with('@') => {
+                entry.push('\n');
+                entry.push_str(line);
+            }
+            _ if line.starts_with('@') => entries.push(line.to_owned()),
+            _ => {}
+        }
+    }
+    entries.iter().map(|e| e.trim_end().to_owned()).collect()
 }
 
 #[derive(Deserialize)]

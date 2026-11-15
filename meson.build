@@ -4,15 +4,15 @@ id = 'net.xiupos.Heplio'
 datadir = get_option('datadir')
 manifest = meson.project_source_root() / 'Cargo.toml'
 
-# Cargo builds the app; Meson installs it
+# Cargo builds the command and the app; Meson installs them
 cargo = find_program('cargo')
 custom_target(
   'cargo-build',
-  output: ['heplio-gtk'],
+  output: ['heplio', 'heplio-gtk'],
   command: [
     cargo, 'build', '--release', '--manifest-path', manifest,
     '--target-dir', meson.project_build_root() / 'target',
-    '&&', 'cp', 'target' / 'release' / 'heplio-gtk', '@OUTDIR@',
+    '&&', 'cp', 'target' / 'release' / 'heplio', 'target' / 'release' / 'heplio-gtk', '@OUTDIR@',
   ],
   build_always_stale: true,
   build_by_default: true,
