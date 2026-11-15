@@ -33,7 +33,9 @@ that the user sees and can change it.
   `citedby:recid:N`; an author's papers, `a BAI` with the author's `INSPIRE BAI` id, else
   `a "Full, Name"`; a collaboration's, `cn "NAME"`.
 - **Choosing a sort** searches the query shown again in it. Showing a query chooses its sort.
-- **Saved queries** are `q` and sort, in the user's order. Saving adds the query at the end;
+- **Saved queries** are `q` and sort, in the user's order. At first there is one, the week's
+  hep-th, cross-lists too: `arxiv_eprints.categories:hep-th and de > today - 7`, by
+  `mostrecent`. Saving adds the query at the end;
   the star of a query saved removes it, and every copy of it. The same `q` in another sort is
   another query.
 
