@@ -36,6 +36,8 @@ fn urls() {
             heplio::paper_url(recid.as_u64().unwrap())
         } else if let Some(recid) = c.get("bibtex") {
             heplio::bibtex_url(recid.as_u64().unwrap())
+        } else if let Some(arxiv) = c.get("pdf") {
+            heplio::pdf_url(s(arxiv))
         } else {
             query(&c["site"]).url()
         };
@@ -48,6 +50,13 @@ fn bibtex_entries() {
     for c in cases("bibtex_entries") {
         let expect: Vec<&str> = c["expect"].as_array().unwrap().iter().map(s).collect();
         assert_eq!(heplio::bibtex_entries(s(&c["text"])), expect, "{}", c["about"]);
+    }
+}
+
+#[test]
+fn pdf_names() {
+    for c in cases("pdf_names") {
+        assert_eq!(heplio::pdf_name(s(&c[0])), s(&c[1]), "{c}");
     }
 }
 

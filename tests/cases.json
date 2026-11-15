@@ -79,6 +79,11 @@
         "bestmatch"
       ],
       "expect": "https://inspirehep.net/search?p=a%20J.M.Maldacena.1&sort=bestmatch"
+    },
+    {
+      "about": "A paper's PDF on arXiv",
+      "pdf": "hep-th/9711200",
+      "expect": "https://arxiv.org/pdf/hep-th/9711200"
     }
   ],
   "paging": [
@@ -1170,5 +1175,19 @@
       "text": "",
       "expect": []
     }
+  ],
+  "pdf_names": [
+    [
+      "hep-th/9711200",
+      "hep-th-9711200.pdf"
+    ],
+    [
+      "1207.7214",
+      "1207.7214.pdf"
+    ],
+    [
+      "2301.00001v2",
+      "2301.00001v2.pdf"
+    ]
   ]
 }

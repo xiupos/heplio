@@ -19,6 +19,8 @@ Heplio is not affiliated with INSPIRE.
 - **Sort** by date, citations, or relevance.
 - **A paper** shows its abstract, authors and their affiliations, journals, arXiv number, DOIs,
   keywords, and counts. Its citations, references, and each author open as searches.
+- **PDF** shows its PDF from arXiv over the window, in GNOME's previewer; on the list, the space bar
+  does it, and the previewer's arrow keys go through the list.
 - **Copy Key** copies INSPIRE's texkey; **Copy BibTeX**, INSPIRE's BibTeX. A right click on a
   paper of the list does the same.
 - **The star** saves the query shown as a place, or removes it.

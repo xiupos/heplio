@@ -29,6 +29,7 @@ saved queries. `cargo build --no-default-features --features cli` builds the com
 | `src/bin/heplio.rs` | The command |
 | `src/bin/heplio-gtk/main.rs` | The window: places, the list and its pages, the sort, saved queries, the rows' actions |
 | `src/bin/heplio-gtk/paper.rs` | `PaperPane`: one paper |
+| `src/bin/heplio-gtk/preview.rs` | Previews by GNOME's previewer, Sushi: refdir-gtk's, as it is |
 | `tests/cases.json`, `tests/cases.rs` | `SPEC.md`'s rules as examples, shared with heplio-ios, a section each |
 | `data/`, `build.rs`, `meson.build` | Icons, desktop entry, metainfo, the settings schema |
 
@@ -108,6 +109,17 @@ Crates are renamed: `gtk` is gtk4 and `adw` is libadwaita. Check with `cargo tes
   installs the schema; `build.rs` compiles it into the build. `settings()` takes the built one
   first: an installed schema may be older, without a key the program reads, which GLib makes a
   crash.
+- **Previews** are Sushi's (`org.gnome.NautilusPreviewer2`), by `preview.rs`, refdir-gtk's: a
+  PDF is downloaded from arXiv into `$XDG_CACHE_HOME/heplio`, emptied at startup, and then shown;
+  one there already is shown at once, toggled by the space bar. Sushi takes a file, not a link,
+  hence the download; without Sushi, the browser opens the link instead. `wanted` is the paper
+  whose download is to be shown: an older download, done after a newer was asked for, is kept
+  but not shown. The space bar finds the row with the focus by its widget's name, the recid, as
+  refdir-gtk's list does; Sushi's arrow keys (`Msg::Step`) put the paper before or after in the
+  pane, the list's focus following (`grab_focus`, then `scroll_to` with `FOCUS`). A pane
+  replaced while it has the focus gives it up first (`put`): left to the new pane, the focus
+  would go to its abstract, a selectable label, and select it all. The title is not selectable,
+  for the same reason.
 - **Toasts** have high priority, so that a new one replaces the one shown.
 
 ## Testing the app
@@ -134,6 +146,11 @@ Drive it with `xdotool`, and look with `DISPLAY=:99 import -window root /tmp/hv/
 - `HTTPS_PROXY=http://127.0.0.1:9` in the app's environment makes every request fail.
 - Keys: `xdotool key` without `--window`, to the window with the focus; with `--window`, the
   events are synthetic, which GTK ignores.
+- Sushi, which D-Bus starts, gets the environment of `dbus-run-session`, not the app's: give the
+  variables before it, `env XDG_CACHE_HOME=/tmp/hv/cache GTK_A11Y=none NO_AT_BRIDGE=1 DISPLAY=:99
+  … dbus-run-session -- ./target/debug/heplio-gtk`, or it fails to start. Without a window
+  manager its window is small, at the top left; `xdotool windowfocus` on it (`xdotool search
+  --name '\.pdf'`) before its arrow keys.
 - The command needs no display: pipe it into a library of its own,
   `heplio search Q --bibtex | refdir --library /tmp/hv/lib add -`, and give it the app's test
   settings, for `saved`, with `GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME=/tmp/hv/config`.
@@ -143,4 +160,4 @@ Drive it with `xdotool`, and look with `DISPLAY=:99 import -window root /tmp/hv/
 
 - The 429 message
 - The 10,000-result limit at the end of a long list, in the app and the command
-- Opening links in the browser
+- Opening links in the browser, and the PDF there without Sushi

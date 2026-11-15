@@ -39,7 +39,7 @@ that the user sees and can change it.
   the star of a query saved removes it, and every copy of it. The same `q` in another sort is
   another query.
 
-## INSPIRE (cases: `urls`, `paging`, `bibtex_entries`)
+## INSPIRE (cases: `urls`, `paging`, `bibtex_entries`, `pdf_names`)
 
 `https://inspirehep.net/api/literature`, with these parameters in this order:
 
@@ -52,6 +52,9 @@ that the user sees and can change it.
 - **A paper's BibTeX**: `/api/literature/N?format=bibtex`, as INSPIRE writes it.
 - **A page of a list as BibTeX**, for the command: `q`, `sort`, `size=25`, `page`, and
   `format=bibtex`. Its entries each start on a line that starts with `@`.
+- **A paper's PDF**: `https://arxiv.org/pdf/ID`, in at most 5 minutes; an answer that does not
+  start with `%PDF-` is not a PDF. It is kept, for the session, as the arXiv number with `/` as
+  `-`, and `.pdf`: `hep-th/9711200` → `hep-th-9711200.pdf`. Errors name arXiv as they name INSPIRE.
 - **One paper for an identifier**, for the command: `q` as typed (see Queries), `size=2`, and
   `fields` as for a paper, or `control_number` alone when only its lists are wanted. One hit is
   the paper; none, or two, is not one paper.
@@ -111,13 +114,23 @@ parameter; an odd `$` is a dollar. A `<` that starts no tag is text.
 
 A row shows the title (three lines at most), the byline, the date, and the citations
 (`1 citation`, `N citations`), and under them the abstract, two lines at most. A row's menu: Copy
-Key (if it has one), Copy BibTeX, Open on INSPIRE, Open on arXiv (if it has an arXiv number).
+Key (if it has one), Copy BibTeX, Preview PDF and Open on arXiv (if it has an arXiv number), Open
+on INSPIRE.
+
+**Previews.** A paper's PDF is shown over the window, by the platform's previewer (GNOME's Sushi;
+Quick Look), once downloaded: from the row's menu, the pane's PDF button, or the space bar on the
+list's row with the focus, which also puts the paper in the pane without leaving the list, and
+hides the preview again. The previewer's arrow keys, where it has them, show the paper before or
+after in the list, and its PDF. A download that a later preview has replaced is not shown. Without
+a previewer, the PDF opens in the browser. The PDFs downloaded are the session's: they are deleted
+when the app starts again.
 
 ## The paper
 
 - The title, the authors' short names (ten, then `and N more`, after the byline of a
   collaboration), and the date, the first journal, and the arXiv number.
-- **Copy Key**, the main button, if it has one; Copy BibTeX; INSPIRE, its page.
+- **Copy Key**, the main button, if it has one; Copy BibTeX; PDF, its preview, with an arXiv
+  number; INSPIRE, its page.
 - Citations (`N · M without self-citations`) and References, each opening its list.
 - The abstract.
 - Details, those it has: Key, Date, each Journal, arXiv (`ID [categories]`, opening its page),

@@ -230,7 +230,6 @@ impl Component for PaperPane {
                             gtk::Label {
                                 set_wrap: true,
                                 set_xalign: 0.0,
-                                set_selectable: true,
                                 add_css_class: "title-2",
                                 #[watch]
                                 set_label: &model.title,
@@ -268,16 +267,19 @@ impl Component for PaperPane {
                                     connect_clicked => Msg::Row(RowAction::CopyBibtex),
                                 },
                                 append = &gtk::Button {
+                                    set_label: "PDF",
+                                    set_tooltip_text: Some("Preview the PDF from arXiv"),
+                                    add_css_class: "pill",
+                                    #[watch]
+                                    set_visible: model.record.arxiv.is_some(),
+                                    connect_clicked => Msg::Row(RowAction::Preview),
+                                },
+                                append = &gtk::Button {
                                     set_label: "INSPIRE",
                                     add_css_class: "pill",
                                     connect_clicked => Msg::Row(RowAction::OpenInspire),
                                 },
                             },
-                        },
-                        #[local_ref]
-                        counts -> gtk::ListBox {
-                            #[watch]
-                            set_visible: !model.counts.is_empty(),
                         },
                         gtk::Box {
                             set_orientation: gtk::Orientation::Vertical,
@@ -292,6 +294,11 @@ impl Component for PaperPane {
                                 #[watch]
                                 set_label: &model.abstract_,
                             },
+                        },
+                        #[local_ref]
+                        counts -> gtk::ListBox {
+                            #[watch]
+                            set_visible: !model.counts.is_empty(),
                         },
                         gtk::Box {
                             set_orientation: gtk::Orientation::Vertical,

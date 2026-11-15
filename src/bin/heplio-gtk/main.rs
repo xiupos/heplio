@@ -2,6 +2,7 @@
 //! places (INSPIRE, and the saved queries), the query's papers, and the paper chosen
 
 mod paper;
+mod preview;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
@@ -11,6 +12,7 @@ use relm4::actions::{AccelsPlus, RelmAction, RelmActionGroup};
 use relm4::factory::{DynamicIndex, FactoryComponent, FactorySender, FactoryVecDeque};
 use relm4::prelude::*;
 use relm4::typed_view::list::{RelmListItem, TypedListView};
+use std::path::{Path, PathBuf};
 
 const APP_ID: &str = settings::ID;
 
@@ -26,6 +28,13 @@ relm4::new_stateless_action!(QuitAction, WindowActions, "quit");
 pub fn open_uri(uri: &str, parent: &impl IsA<gtk::Widget>) {
     let window = parent.root().and_downcast::<gtk::Window>();
     gtk::UriLauncher::new(uri).launch(window.as_ref(), gio::Cancellable::NONE, |_| {});
+}
+
+/// Opens a file in the app the user has for it
+pub fn open_file(path: &Path, parent: &impl IsA<gtk::Widget>) {
+    let window = parent.root().and_downcast::<gtk::Window>();
+    let launcher = gtk::FileLauncher::new(Some(&gio::File::for_path(path)));
+    launcher.launch(window.as_ref(), gio::Cancellable::NONE, |_| {});
 }
 
 /// A menu that opens at the pointer on a right click, or on a long press with a finger. Kept by
@@ -74,6 +83,8 @@ fn menu(sections: &[&[(&str, &str, &str)]]) -> gio::Menu {
 /// What a row of the list, or the paper pane, does with a paper
 #[derive(Debug, Clone, Copy)]
 pub enum RowAction {
+    /// Puts it in the pane, and shows its PDF over the window, or hides that
+    Preview,
     CopyKey,
     CopyBibtex,
     OpenInspire,
@@ -221,7 +232,9 @@ impl RelmListItem for PaperItem {
         (root, PaperWidgets { title, subtitle, abstract_, menu })
     }
 
-    fn bind(&mut self, w: &mut PaperWidgets, _: &mut gtk::Box) {
+    fn bind(&mut self, w: &mut PaperWidgets, root: &mut gtk::Box) {
+        // Named by its recid, so that the space bar finds the row with the focus
+        root.set_widget_name(&self.record.recid.to_string());
         w.title.set_label(&self.title);
         w.subtitle.set_label(&self.subtitle);
         w.abstract_.set_label(&self.abstract_);
@@ -231,10 +244,16 @@ impl RelmListItem for PaperItem {
         let key: &[_] =
             if self.record.texkey.is_some() { &[("Copy Key", "win.paper-copy-key", r)] } else { &[] };
         let copy: Vec<_> = key.iter().copied().chain([("Copy BibTeX", "win.paper-copy-bibtex", r)]).collect();
-        let arxiv: &[_] =
-            if self.record.arxiv.is_some() { &[("Open on arXiv", "win.paper-arxiv", r)] } else { &[] };
-        let open: Vec<_> =
-            [("Open on INSPIRE", "win.paper-inspire", r)].into_iter().chain(arxiv.iter().copied()).collect();
+        let arxiv: &[_] = match self.record.arxiv {
+            Some(_) => &[("Preview PDF", "win.paper-preview", r), ("Open on arXiv", "win.paper-arxiv", r)],
+            None => &[],
+        };
+        let open: Vec<_> = arxiv[..arxiv.len().min(1)]
+            .iter()
+            .copied()
+            .chain([("Open on INSPIRE", "win.paper-inspire", r)])
+            .chain(arxiv.iter().skip(1).copied())
+            .collect();
         w.menu.set_menu_model(Some(&menu(&[&copy, &open])));
     }
 }
@@ -266,6 +285,11 @@ struct App {
     search: u32,
     list: TypedListView<PaperItem, gtk::SingleSelection>,
     paper: Option<Controller<PaperPane>>,
+    previewer: Option<preview::Previewer>,
+    /// The PDFs downloaded to preview, of this session: the folder is emptied at startup
+    pdfs: PathBuf,
+    /// The paper whose PDF is being downloaded to show, unless another was asked for since
+    wanted: Option<u64>,
 }
 
 #[derive(Debug)]
@@ -293,6 +317,9 @@ enum Msg {
     PaneRow(RowAction, Box<Record>),
     /// Copies the key of the paper in the pane
     CopyKey,
+    /// Opens the paper before or after the one shown (-1, 1: the previewer's arrow keys), and
+    /// previews it
+    Step(i32),
     FocusSearch,
     Tips,
     About,
@@ -304,6 +331,8 @@ enum Cmd {
     /// A page of a search, by the search's number
     Page(u32, u32, Result<(u64, Vec<Record>), String>),
     Bibtex(Result<String, String>),
+    /// A paper's PDF, by its recid, and where to keep it
+    Pdf(u64, PathBuf, Result<Vec<u8>, String>),
 }
 
 impl App {
@@ -376,14 +405,21 @@ impl App {
     }
 
     fn row_action(
-        &self,
+        &mut self,
         widgets: &AppWidgets,
         sender: &ComponentSender<Self>,
+        window: &adw::ApplicationWindow,
         action: RowAction,
         r: &Record,
     ) {
         let root = &widgets.toasts;
         match action {
+            RowAction::Preview => {
+                if let Some(position) = self.position(r.recid) {
+                    self.put(widgets, sender, position);
+                }
+                self.preview(widgets, sender, window, r, true);
+            }
             RowAction::CopyKey => match &r.texkey {
                 Some(key) => {
                     WidgetExt::display(root).clipboard().set_text(key);
@@ -398,6 +434,57 @@ impl App {
             RowAction::OpenInspire => open_uri(&r.url(), root),
             RowAction::OpenArxiv => r.arxiv_url().iter().for_each(|url| open_uri(url, root)),
         }
+    }
+
+    /// Where a paper is in the list
+    fn position(&self, recid: u64) -> Option<u32> {
+        (0..self.list.len()).find(|&i| self.list.get(i).is_some_and(|p| p.borrow().record.recid == recid))
+    }
+
+    /// Shows the list's paper in the pane, unless it shows it already, and selects it, staying
+    /// where the window is: for previews
+    fn put(&mut self, widgets: &AppWidgets, sender: &ComponentSender<Self>, position: u32) {
+        let Some(record) = self.list.get(position).map(|p| p.borrow().record.clone()) else { return };
+        if self.paper.as_ref().is_none_or(|p| p.model().record.recid != record.recid) {
+            let pane = PaperPane::builder().launch(record).forward(sender.input_sender(), |o| match o {
+                paper::Output::Toast(text) => Msg::Toast(text),
+                paper::Output::Row(action, record) => Msg::PaneRow(action, record),
+                paper::Output::Show(query) => Msg::Show(query),
+            });
+            // The focus in the pane gone is not left to the new one, whose selectable labels would
+            // take it, all selected
+            let root = widgets.paper_page.root();
+            if root.as_ref().and_then(|r| r.focus()).is_some_and(|f| f.is_ancestor(&widgets.paper_page)) {
+                root.iter().for_each(|r| r.set_focus(None::<&gtk::Widget>));
+            }
+            widgets.paper_page.set_child(Some(pane.widget()));
+            self.paper = Some(pane);
+        }
+        self.list.selection_model.set_selected(position);
+    }
+
+    /// Shows a paper's PDF over the window once it is downloaded, or hides it if `toggle` and it is
+    /// shown. Without the previewer, the PDF opens in the browser
+    fn preview(
+        &mut self,
+        widgets: &AppWidgets,
+        sender: &ComponentSender<Self>,
+        window: &adw::ApplicationWindow,
+        r: &Record,
+        toggle: bool,
+    ) {
+        let Some(arxiv) = r.arxiv.clone() else { return toast(&widgets.toasts, "It has no PDF on arXiv") };
+        let Some(previewer) = &self.previewer else { return open_uri(&heplio::pdf_url(&arxiv), window) };
+        let file = self.pdfs.join(heplio::pdf_name(&arxiv));
+        if file.exists() {
+            preview::show(previewer, window.upcast_ref(), &file, toggle);
+            self.wanted = None;
+            return;
+        }
+        self.wanted = Some(r.recid);
+        toast(&widgets.toasts, "Downloading the PDF…");
+        let recid = r.recid;
+        sender.spawn_oneshot_command(move || Cmd::Pdf(recid, file, heplio::pdf(&arxiv)));
     }
 
     fn show_list(&self, widgets: &AppWidgets) {
@@ -634,9 +721,31 @@ impl Component for App {
             search: 0,
             list,
             paper: None,
+            previewer: {
+                let s = sender.input_sender().clone();
+                preview::previewer(move |step| s.emit(Msg::Step(step)))
+            },
+            pdfs: glib::user_cache_dir().join("heplio"),
+            wanted: None,
         };
+        std::fs::remove_dir_all(&model.pdfs).ok();
         let (places, list) = (model.places.widget(), &model.list.view);
         let widgets = view_output!();
+        let space = gtk::EventControllerKey::new();
+        space.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let s = sender.clone();
+        // The row with the focus, which the list does not tell: a hovered row is the one selected
+        space.connect_key_pressed(move |c, key, _, _| {
+            let focus = c.widget().and_then(|w| w.root()).and_then(|r| r.focus());
+            match focus.and_then(|f| f.first_child()) {
+                Some(row) if key == gdk::Key::space => {
+                    s.input(Msg::Row(RowAction::Preview, row.widget_name().into()));
+                    glib::Propagation::Stop
+                }
+                _ => glib::Propagation::Proceed,
+            }
+        });
+        model.list.view.add_controller(space);
         // The window's size, as it was last
         for (key, property) in [
             ("window-width", "default-width"),
@@ -672,7 +781,8 @@ impl Component for App {
         group.add_action(&model.settings.create_action("sort"));
         // The rows' menus: their paper's recid, or their saved query's index
         type ToMsg = fn(String) -> Msg;
-        let row_actions: [(&str, ToMsg); 5] = [
+        let row_actions: [(&str, ToMsg); 6] = [
+            ("paper-preview", |r| Msg::Row(RowAction::Preview, r)),
             ("paper-copy-key", |r| Msg::Row(RowAction::CopyKey, r)),
             ("paper-copy-bibtex", |r| Msg::Row(RowAction::CopyBibtex, r)),
             ("paper-inspire", |r| Msg::Row(RowAction::OpenInspire, r)),
@@ -777,33 +887,35 @@ impl Component for App {
                 }
             }
             Msg::Open(position) => {
-                let Some(record) = self.list.get_visible(position).map(|p| p.borrow().record.clone()) else {
-                    return;
-                };
-                let pane = PaperPane::builder().launch(record).forward(sender.input_sender(), |o| match o {
-                    paper::Output::Toast(text) => Msg::Toast(text),
-                    paper::Output::Row(action, record) => Msg::PaneRow(action, record),
-                    paper::Output::Show(query) => Msg::Show(query),
-                });
-                widgets.paper_page.set_child(Some(pane.widget()));
-                self.paper = Some(pane);
-                self.list.selection_model.set_selected(position);
+                self.put(widgets, &sender, position);
                 widgets.inner.set_show_content(true);
             }
             Msg::Row(action, recid) => {
                 let found = (0..self.list.len())
                     .filter_map(|i| self.list.get(i))
                     .find(|p| p.borrow().record.recid.to_string() == recid);
-                if let Some(paper) = found {
-                    self.row_action(widgets, &sender, action, &paper.borrow().record);
+                if let Some(record) = found.map(|p| p.borrow().record.clone()) {
+                    self.row_action(widgets, &sender, root, action, &record);
                 }
             }
-            Msg::PaneRow(action, record) => self.row_action(widgets, &sender, action, &record),
+            Msg::PaneRow(action, record) => self.row_action(widgets, &sender, root, action, &record),
             Msg::CopyKey => {
                 let record = self.paper.as_ref().map(|p| p.model().record.clone());
                 match record {
-                    Some(r) => self.row_action(widgets, &sender, RowAction::CopyKey, &r),
+                    Some(r) => self.row_action(widgets, &sender, root, RowAction::CopyKey, &r),
                     None => toast(&widgets.toasts, "No paper is shown"),
+                }
+            }
+            Msg::Step(step) => {
+                let at = self.paper.as_ref().and_then(|p| self.position(p.model().record.recid));
+                let to = at.and_then(|a| a.checked_add_signed(step)).filter(|&to| to < self.list.len());
+                if let Some(to) = to {
+                    self.put(widgets, &sender, to);
+                    // The list's focus follows, for its arrow keys after the previewer closes
+                    self.list.view.grab_focus();
+                    self.list.view.scroll_to(to, gtk::ListScrollFlags::FOCUS, None);
+                    let record = self.paper.as_ref().map(|p| p.model().record.clone()).unwrap_or_default();
+                    self.preview(widgets, &sender, root, &record, false);
                 }
             }
             Msg::FocusSearch => {
@@ -850,6 +962,26 @@ impl Component for App {
                 toast(&widgets.toasts, "BibTeX copied");
             }
             Cmd::Bibtex(Err(e)) => toast(&widgets.toasts, &e),
+            Cmd::Pdf(recid, file, Ok(data)) => {
+                let part = file.with_extension("part");
+                let written = std::fs::create_dir_all(&self.pdfs)
+                    .and_then(|()| std::fs::write(&part, data))
+                    .and_then(|()| std::fs::rename(&part, &file));
+                match (written, &self.previewer) {
+                    (Err(e), _) => toast(&widgets.toasts, &format!("Could not keep the PDF: {e}")),
+                    (Ok(()), Some(previewer)) if self.wanted == Some(recid) => {
+                        self.wanted = None;
+                        preview::show(previewer, root.upcast_ref(), &file, false);
+                    }
+                    _ => {}
+                }
+            }
+            Cmd::Pdf(recid, _, Err(e)) => {
+                if self.wanted == Some(recid) {
+                    self.wanted = None;
+                }
+                toast(&widgets.toasts, &e);
+            }
         }
         self.update_view(widgets, sender);
     }

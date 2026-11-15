@@ -117,6 +117,21 @@ pub fn bibtex_url(recid: u64) -> String {
     format!("{API}/{recid}?format=bibtex")
 }
 
+pub fn pdf_url(arxiv: &str) -> String {
+    format!("https://arxiv.org/pdf/{arxiv}")
+}
+
+/// The name of a paper's PDF, by its arXiv number: `hep-th/9711200` → `hep-th-9711200.pdf`
+pub fn pdf_name(arxiv: &str) -> String {
+    format!("{}.pdf", arxiv.replace('/', "-"))
+}
+
+/// A paper's PDF from arXiv, in at most 5 minutes: what does not start as a PDF is refused
+pub fn pdf(arxiv: &str) -> Result<Vec<u8>, String> {
+    let data = get_bytes(&pdf_url(arxiv), 300)?;
+    if data.starts_with(b"%PDF-") { Ok(data) } else { Err("arXiv gave no PDF".into()) }
+}
+
 /// Whether there is a page after `page`, of a list of `total`
 pub fn has_more(total: u64, page: u32) -> bool {
     u64::from(page) * u64::from(PAGE) < total.min(MAX_RESULTS)
@@ -179,19 +194,27 @@ pub fn parse(text: &str) -> Result<(u64, Vec<Record>), String> {
     Ok((search.hits.total, search.hits.hits.iter().filter_map(Record::from_hit).collect()))
 }
 
-/// A response's text, in at most 30 seconds. Errors are short sentences; the details go to stderr
+/// A response's text, in at most 30 seconds
 fn get(url: &str) -> Result<String, String> {
+    String::from_utf8(get_bytes(url, 30)?).map_err(|_| "INSPIRE gave an answer Heplio cannot read".into())
+}
+
+/// A response, in at most `seconds`. Errors are short sentences naming the host, INSPIRE or arXiv;
+/// the details go to stderr
+fn get_bytes(url: &str, seconds: u64) -> Result<Vec<u8>, String> {
     static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
     let agent = AGENT.get_or_init(|| ureq::Agent::config_builder().user_agent(USER_AGENT).build().into());
+    let host = if url.contains("arxiv.org") { "arXiv" } else { "INSPIRE" };
     let unreachable = |e: &dyn std::fmt::Display| {
         eprintln!("{url}: {e}");
-        "INSPIRE cannot be reached".to_owned()
+        format!("{host} cannot be reached")
     };
-    let timeout = Some(Duration::from_secs(30));
+    let timeout = Some(Duration::from_secs(seconds));
     match agent.get(url).config().timeout_global(timeout).build().call() {
-        Ok(mut r) => r.body_mut().with_config().limit(64 << 20).read_to_string().map_err(|e| unreachable(&e)),
-        Err(ureq::Error::StatusCode(429)) => Err("INSPIRE is limiting requests: wait a few seconds".into()),
-        Err(ureq::Error::StatusCode(code)) => Err(format!("INSPIRE answered with error {code}")),
+        Ok(mut r) => r.body_mut().with_config().limit(200 << 20).read_to_vec().map_err(|e| unreachable(&e)),
+        Err(ureq::Error::StatusCode(429)) => Err(format!("{host} is limiting requests: wait a few seconds")),
+        Err(ureq::Error::StatusCode(404)) => Err(format!("{host} does not have it")),
+        Err(ureq::Error::StatusCode(code)) => Err(format!("{host} answered with error {code}")),
         Err(e) => Err(unreachable(&e)),
     }
 }
