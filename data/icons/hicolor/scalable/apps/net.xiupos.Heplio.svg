@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- A lens over particle tracks from a vertex -->
+  <rect x="12" y="12" width="104" height="104" rx="20" fill="#241f31"/>
+  <g fill="none" stroke-width="4" stroke-linecap="round">
+    <path d="M56 60C40 52 30 36 26 22" stroke="#f6d32d"/>
+    <path d="M56 60C70 44 92 38 106 40" stroke="#62a0ea"/>
+    <path d="M56 60C42 74 36 92 38 106" stroke="#ff7800"/>
+    <path d="M56 60C72 66 82 78 86 92" stroke="#57e389"/>
+  </g>
+  <circle cx="56" cy="60" r="5" fill="#ffffff"/>
+  <circle cx="72" cy="72" r="22" fill="#ffffff" fill-opacity="0.15" stroke="#ffffff" stroke-width="7"/>
+  <path d="M88 88l18 18" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+</svg>

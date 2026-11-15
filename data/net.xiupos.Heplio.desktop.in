@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Heplio
+Comment=Search INSPIRE-HEP for papers
+Exec=@bindir@/heplio-gtk
+Icon=net.xiupos.Heplio
+Terminal=false
+StartupNotify=true
+Categories=Science;Physics;GTK;
+Keywords=inspire;hep;physics;paper;arxiv;citation;search;texkey;
