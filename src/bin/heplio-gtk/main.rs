@@ -244,17 +244,14 @@ impl RelmListItem for PaperItem {
         let key: &[_] =
             if self.record.texkey.is_some() { &[("Copy Key", "win.paper-copy-key", r)] } else { &[] };
         let copy: Vec<_> = key.iter().copied().chain([("Copy BibTeX", "win.paper-copy-bibtex", r)]).collect();
-        let arxiv: &[_] = match self.record.arxiv {
-            Some(_) => &[("Preview PDF", "win.paper-preview", r), ("Open on arXiv", "win.paper-arxiv", r)],
-            None => &[],
-        };
-        let open: Vec<_> = arxiv[..arxiv.len().min(1)]
-            .iter()
-            .copied()
-            .chain([("Open on INSPIRE", "win.paper-inspire", r)])
-            .chain(arxiv.iter().skip(1).copied())
+        // As refdir's: the PDF first, then copying, then the links
+        let arxiv = self.record.arxiv.is_some();
+        let pdf: &[_] = if arxiv { &[("Preview PDF", "win.paper-preview", r)] } else { &[] };
+        let open: Vec<_> = [("Open on INSPIRE", "win.paper-inspire", r)]
+            .into_iter()
+            .chain(arxiv.then_some(("Open on arXiv", "win.paper-arxiv", r)))
             .collect();
-        w.menu.set_menu_model(Some(&menu(&[&copy, &open])));
+        w.menu.set_menu_model(Some(&menu(&[pdf, &copy, &open])));
     }
 }
 

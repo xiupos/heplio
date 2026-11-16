@@ -113,9 +113,9 @@ parameter; an odd `$` is a dollar. A `<` that starts no tag is text.
 ## The list
 
 A row shows the title (three lines at most), the byline, the date, and the citations
-(`1 citation`, `N citations`), and under them the abstract, two lines at most. A row's menu: Copy
-Key (if it has one), Copy BibTeX, Preview PDF and Open on arXiv (if it has an arXiv number), Open
-on INSPIRE.
+(`1 citation`, `N citations`), and under them the abstract, two lines at most. A row's menu, in
+refdir's order, the PDF first: Preview PDF (if it has an arXiv number); Copy Key (if it has one),
+Copy BibTeX; Open on INSPIRE, Open on arXiv (if it has an arXiv number).
 
 **Previews.** A paper's PDF is shown over the window, by the platform's previewer (GNOME's Sushi;
 Quick Look), once downloaded: from the row's menu, the pane's PDF button, or the space bar on the

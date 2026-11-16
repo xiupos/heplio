@@ -96,7 +96,8 @@ Crates are renamed: `gtk` is gtk4 and `adw` is libadwaita. Check with `cargo tes
   selected, a saved one's or else INSPIRE's. Choosing INSPIRE keeps the search shown, unless that
   is a saved query, which it leaves for an empty field.
 - **Menus on rows.** A right click, or a long press, opens a row's menu (`context_menu`): a
-  paper's Copy Key, Copy BibTeX, Open on INSPIRE, Open on arXiv, by its recid; a saved query's
+  paper's Preview PDF, Copy Key, Copy BibTeX, Open on INSPIRE, Open on arXiv, in
+  refdir's order, by its recid; a saved query's
   Remove, by its index. Their actions are the window's, with a target, so that one menu model
   serves every row. The pane's buttons send the same `RowAction` to the window, with its record.
 - **The paper pane** shows the list's record at once, and the whole one when it is in, with a
