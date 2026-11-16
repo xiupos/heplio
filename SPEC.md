@@ -1,7 +1,7 @@
 # Heplio
 
-What every Heplio program does, whatever its platform: [heplio-gtk](https://github.com/xiupos/heplio-gtk)
-for GNOME, with its command `heplio`, and [heplio-ios](https://github.com/xiupos/heplio-ios). Heplio searches
+What every Heplio program does, whatever its platform: [heplio-gtk](https://github.com/xiupos/heplio)
+for GNOME, with its command `heplio`, and [heplio-ios](https://github.com/xiupos/HeplioApp). Heplio searches
 [INSPIRE-HEP](https://inspirehep.net) and shows what it finds. It keeps no papers: the user copies a
 paper's key, and adds it to a library with [refdir](https://github.com/xiupos/refdir). What it keeps
 is the queries the user saves.

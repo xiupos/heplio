@@ -12,7 +12,7 @@ there. No library, tags, notes, files, or PDFs: those are refdir's. A change of 
 
 The name is Heplio; `heplio` is the crate and the command, `heplio-gtk` the app.
 
-**Other programs.** [heplio-ios](https://github.com/xiupos/heplio-ios) (`~/Projects/heplio-ios`),
+**Other programs.** [heplio-ios](https://github.com/xiupos/HeplioApp) (`~/Projects/heplio-ios`),
 the iOS app, implements `SPEC.md` again in Swift from this code, with a copy of
 `tests/cases.json`: a rule changed here is changed there, and the copy replaced.
 

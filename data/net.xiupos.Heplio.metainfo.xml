@@ -25,9 +25,9 @@
     <p>Heplio is not affiliated with INSPIRE.</p>
   </description>
   <launchable type="desktop-id">net.xiupos.Heplio.desktop</launchable>
-  <url type="homepage">https://github.com/xiupos/heplio-gtk</url>
-  <url type="bugtracker">https://github.com/xiupos/heplio-gtk/issues</url>
-  <url type="vcs-browser">https://github.com/xiupos/heplio-gtk</url>
+  <url type="homepage">https://github.com/xiupos/heplio</url>
+  <url type="bugtracker">https://github.com/xiupos/heplio/issues</url>
+  <url type="vcs-browser">https://github.com/xiupos/heplio</url>
   <content_rating type="oars-1.1"/>
   <requires>
     <display_length compare="ge">360</display_length>

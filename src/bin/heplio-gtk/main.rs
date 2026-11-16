@@ -925,7 +925,7 @@ impl Component for App {
                 .application_icon(APP_ID)
                 .version(env!("CARGO_PKG_VERSION"))
                 .comments("A search of INSPIRE-HEP. Heplio is not affiliated with INSPIRE.")
-                .website("https://github.com/xiupos/heplio-gtk")
+                .website("https://github.com/xiupos/heplio")
                 .license_type(gtk::License::MitX11)
                 .build()
                 .present(Some(root)),

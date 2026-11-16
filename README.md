@@ -7,7 +7,7 @@ the queries you saved), the papers a query finds, with the start of their abstra
 paper chosen, in detail. It keeps no papers: copy a paper's key, and add it to your library with
 [refdir](https://github.com/xiupos/refdir) (`refdir add Maldacena:1997re`). Its behaviour is
 [SPEC.md](SPEC.md), with its rules as examples in [tests/cases.json](tests/cases.json), which
-[heplio-ios](https://github.com/xiupos/heplio-ios) shares.
+[heplio-ios](https://github.com/xiupos/HeplioApp) shares.
 
 Heplio is not affiliated with INSPIRE.
 

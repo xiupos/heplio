@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.88"
 license = "MIT"
 description = "A search of INSPIRE-HEP: a command and a GNOME app"
-repository = "https://github.com/xiupos/heplio-gtk"
+repository = "https://github.com/xiupos/heplio"
 
 [[bin]]
 name = "heplio"
