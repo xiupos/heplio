@@ -1,6 +1,6 @@
 // One paper, as INSPIRE has it: its title, authors, abstract, details, and the lists it opens, its
 // citations, references, and each author's papers. Its key is what the user copies, to add it to
-// a library with Refdir
+// a library
 
 import SwiftUI
 
@@ -105,7 +105,7 @@ struct PaperPage: View {
         .padding(.vertical)
     }
 
-    /// What the page does besides its buttons, as refdir's entry page has it
+    /// What the page does besides its buttons
     private var more: some View {
         Menu {
             Button("Get Again from INSPIRE", systemImage: "arrow.clockwise") {

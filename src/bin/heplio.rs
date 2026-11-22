@@ -1,6 +1,6 @@
 //! `heplio`: INSPIRE-HEP's search in a terminal, as the app has it: a query's papers, one paper, a
-//! paper's references and citations, and the saved queries. What it prints goes on to refdir:
-//! `heplio search Q --bibtex | refdir add -`
+//! paper's references and citations, and the saved queries. What it prints can go on to another
+//! program: keys, one a line, or BibTeX
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use heplio::{Query, Record, settings};
@@ -12,7 +12,7 @@ use std::time::Duration;
 const PAUSE: Duration = Duration::from_millis(350);
 
 #[derive(Parser)]
-#[command(version, about = "Search INSPIRE-HEP: list papers, or print their keys or BibTeX for refdir")]
+#[command(version, about = "Search INSPIRE-HEP: list papers, or print their keys or BibTeX")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -88,10 +88,10 @@ struct List {
 #[derive(Args)]
 #[group(multiple = false)]
 struct Out {
-    /// Their keys, one a line: `| xargs refdir add`
+    /// Their keys, one a line
     #[arg(long)]
     keys: bool,
-    /// Their BibTeX, as INSPIRE writes it: `| refdir add -`
+    /// Their BibTeX, as INSPIRE writes it
     #[arg(long)]
     bibtex: bool,
     /// How many there are

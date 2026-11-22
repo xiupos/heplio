@@ -329,7 +329,7 @@ private struct Places: View {
         .alert("Heplio", isPresented: $showingAbout) {
             Button("OK") {}
         } message: {
-            Text("A search of INSPIRE-HEP. Copy a paper's key, and add it to your library with Refdir.\nHeplio is not affiliated with INSPIRE.")
+            Text("A search of INSPIRE-HEP. Copy a paper's key or BibTeX into your library.\nHeplio is not affiliated with INSPIRE.")
         }
     }
 }
@@ -346,8 +346,7 @@ private struct PaperList: View {
                 Section {
                     ForEach(store.papers) { paper in
                         Group {
-                            // With an arXiv number, its PDF's first page over the menu, as
-                            // refdir's rows show theirs
+                            // With an arXiv number, its PDF's first page over the menu
                             if paper.record.arxiv != nil {
                                 PaperRow(paper: paper)
                                     .contextMenu { PaperMenu(record: paper.record) } preview: {
@@ -461,8 +460,7 @@ struct ListBib: Transferable {
     }
 }
 
-/// What a paper's long press, in the list, offers: in refdir's order, the PDF first, then
-/// copying, then the links
+/// What a paper's long press, in the list, offers: the PDF first, then copying, then the links
 struct PaperMenu: View {
     @Environment(Store.self) private var store
     let record: Record
@@ -487,7 +485,7 @@ struct PaperMenu: View {
     }
 }
 
-/// A paper's PDF's first page, over its menu, as refdir's rows show theirs: downloaded when the
+/// A paper's PDF's first page, over its menu: downloaded when the
 /// menu shows it, and kept, so that Read then shows it at once. Its size is fixed, so that the
 /// preview does not jump when the page comes
 private struct FirstPage: View {

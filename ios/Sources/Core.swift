@@ -1,4 +1,4 @@
-// Heplio's rules (heplio-gtk's SPEC.md): queries and the links typed, INSPIRE's requests, the records
+// Heplio's rules (SPEC.md): queries and the links typed, INSPIRE's requests, the records
 // a search gives, short names, counts, plain text, and the saved queries. Foundation only, no
 // networking, so that it builds and is tested on Linux: the tests are at the end, and run
 // tests/cases.json, the examples every Heplio program runs
@@ -338,7 +338,7 @@ private func entities(_ text: String) -> String {
     return out + rest
 }
 
-/// A small converter of TeX to text, refdir-ios's: commands become their symbols, scripts become Unicode
+/// A small converter of TeX to text: commands become their symbols, scripts become Unicode
 /// superscripts and subscripts where there are some, and accents become combining marks
 private struct TeX {
     let s: [Character]

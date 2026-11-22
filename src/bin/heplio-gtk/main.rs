@@ -244,7 +244,7 @@ impl RelmListItem for PaperItem {
         let key: &[_] =
             if self.record.texkey.is_some() { &[("Copy Key", "win.paper-copy-key", r)] } else { &[] };
         let copy: Vec<_> = key.iter().copied().chain([("Copy BibTeX", "win.paper-copy-bibtex", r)]).collect();
-        // As refdir's: the PDF first, then copying, then the links
+        // The PDF first, then copying, then the links
         let arxiv = self.record.arxiv.is_some();
         let pdf: &[_] = if arxiv { &[("Preview PDF", "win.paper-preview", r)] } else { &[] };
         let open: Vec<_> = [("Open on INSPIRE", "win.paper-inspire", r)]

@@ -19,7 +19,7 @@ enum Fetch {
     /// The program and where to find it, as INSPIRE asks of its clients
     private static let userAgent: String = {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        return "Heplio/\(version) (iOS; https://github.com/xiupos/HeplioApp)"
+        return "Heplio/\(version) (iOS; https://github.com/xiupos/heplio)"
     }()
 
     /// Without a cache: INSPIRE's, 30 seconds; arXiv's PDFs, 5 minutes. Either fails after 30
