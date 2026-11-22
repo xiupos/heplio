@@ -10,10 +10,9 @@ or markup kept. Nothing is cached but a launch's PDFs.
 
 ## Environment
 
-- Swift Playgrounds on an iPad; there is no Mac and no Xcode. The project is written on Linux and
-  synced to the iPad with Syncthing. Only this folder is synced, as `HeplioApp.swiftpm`: the
-  crate and the repository's `.git` are not on the iPad, and nothing in the app may need them.
-  `.stignore` keeps the build files of Playgrounds on the iPad.
+- Swift Playgrounds on an iPad; there is no Mac and no Xcode. The project is written on Linux,
+  and this folder is copied to the iPad as it is, as `HeplioApp.swiftpm`: nothing in the app may
+  need a file outside it.
 - `Package.swift` is as Playgrounds writes it: change it only as its app settings would, except
   for `additionalInfoPlistContentFilePath: "Info.plist"`. One target, `AppModule`, with
   `path: "."`, so every `.swift` file in the project is compiled. No packages, no extensions.
@@ -25,8 +24,8 @@ or markup kept. Nothing is cached but a launch's PDFs.
   on its dark ground; for a dark home screen, on none, its tracks a step lighter; for a tinted
   one, in greys on none), made from its SVG with `rsvg-convert` and ImageMagick, the orange
   accent colour, iOS 26, Swift 5 language mode. UI text is in English.
-- Syncthing may leave `*.sync-conflict-*` copies of files. In `Sources/` they cause "invalid
-  redeclaration" errors: delete them first.
+- A sync may leave copies of files, such as Syncthing's `*.sync-conflict-*`. In `Sources/` they
+  cause "invalid redeclaration" errors: delete them first.
 
 ## Layout
 
