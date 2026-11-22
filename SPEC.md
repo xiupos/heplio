@@ -1,10 +1,8 @@
 # Heplio
 
-What every Heplio program does, whatever its platform: [heplio-gtk](https://github.com/xiupos/heplio)
-for GNOME, with its command `heplio`, and [heplio-ios](https://github.com/xiupos/HeplioApp). Heplio searches
-[INSPIRE-HEP](https://inspirehep.net) and shows what it finds. It keeps no papers: the user copies a
-paper's key, and adds it to a library with [refdir](https://github.com/xiupos/refdir). What it keeps
-is the queries the user saves.
+What every Heplio program does: the GNOME app with its command, `heplio`, and [the iOS app](ios).
+Heplio searches [INSPIRE-HEP](https://inspirehep.net) and shows what it finds. It keeps only the
+queries the user saves; a paper's key or BibTeX is copied into the user's own library.
 
 The rules marked **(cases)** have examples in [`tests/cases.json`](tests/cases.json), a section
 each, which every program runs as tests. Anything not said here is the program's.
@@ -113,8 +111,8 @@ parameter; an odd `$` is a dollar. A `<` that starts no tag is text.
 ## The list
 
 A row shows the title (three lines at most), the byline, the date, and the citations
-(`1 citation`, `N citations`), and under them the abstract, two lines at most. A row's menu, in
-refdir's order, the PDF first: Preview PDF (if it has an arXiv number); Copy Key (if it has one),
+(`1 citation`, `N citations`), and under them the abstract, two lines at most. A row's menu, the
+PDF first: Preview PDF (if it has an arXiv number); Copy Key (if it has one),
 Copy BibTeX; Open on INSPIRE, Open on arXiv (if it has an arXiv number).
 
 **Previews.** A paper's PDF is shown over the window, by the platform's previewer (GNOME's Sushi;
@@ -140,8 +138,8 @@ when the app starts again.
 
 ## The command
 
-`heplio` does the same in a terminal, for a person or for refdir, whose `refdir add` takes keys
-as arguments and BibTeX on standard input (`-`).
+`heplio` does the same in a terminal, for a person or for another program, to which it gives
+keys, one a line, or BibTeX.
 
 | Command | What |
 |---|---|

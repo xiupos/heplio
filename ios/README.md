@@ -1,8 +1,6 @@
-# heplio-ios
+# Heplio for iPhone and iPad
 
-A search of [INSPIRE-HEP](https://inspirehep.net) for iPhone and iPad. It shows what INSPIRE finds: the papers a query finds, with the start of their abstracts, and each paper in detail. It keeps no papers: copy a paper's key, and add it to your library with [refdir-ios](https://github.com/xiupos/refdir-ios). Its behaviour is [heplio-gtk's SPEC.md](https://github.com/xiupos/heplio/blob/main/SPEC.md), with its examples in [cases.json](cases.json).
-
-Heplio is not affiliated with INSPIRE.
+The iOS and iPadOS app of [Heplio](..), a search of INSPIRE-HEP. It keeps no papers: copy a paper's key or BibTeX into your library.
 
 ## Usage
 
@@ -15,13 +13,4 @@ Heplio is not affiliated with INSPIRE.
 
 ## Building
 
-Open `HeplioApp.swiftpm` in Swift Playgrounds on an iPad (iPadOS 26 or later) and run it. It has no dependencies.
-
-## See also
-
-- [heplio-gtk](https://github.com/xiupos/heplio): Heplio for GNOME, with the `heplio` command
-- [refdir-ios](https://github.com/xiupos/refdir-ios): the library the keys go to
-
-## License
-
-[MIT](LICENSE)
+This folder is a Swift Playgrounds project. Copy or sync it to an iPad as `HeplioApp.swiftpm` (iPadOS 26 or later), then open it in Swift Playgrounds and run it. It has no dependencies.

@@ -1,17 +1,16 @@
-# heplio-gtk
+# Heplio
 
-Search [INSPIRE-HEP](https://inspirehep.net) for papers: a GNOME app, and a command.
+A search of [INSPIRE-HEP](https://inspirehep.net) for papers, on GNOME, in a terminal, and on iPhone and iPad. It shows what INSPIRE finds and keeps no papers: copy a paper's key or BibTeX into your own library. Heplio is not affiliated with INSPIRE.
 
-Heplio shows what INSPIRE finds, in three panes as mail apps have them: the places (INSPIRE, and
-the queries you saved), the papers a query finds, with the start of their abstracts, and the
-paper chosen, in detail. It keeps no papers: copy a paper's key, and add it to your library with
-[refdir](https://github.com/xiupos/refdir) (`refdir add Maldacena:1997re`). Its behaviour is
-[SPEC.md](SPEC.md), with its rules as examples in [tests/cases.json](tests/cases.json), which
-[heplio-ios](https://github.com/xiupos/HeplioApp) shares.
+| | |
+|---|---|
+| `heplio-gtk`, `heplio` | The GNOME app and the command, in Rust: this folder |
+| [ios](ios) | The app for iPhone and iPad |
+| [SPEC.md](SPEC.md) | What every Heplio program does, with examples in [tests/cases.json](tests/cases.json) that each runs |
 
-Heplio is not affiliated with INSPIRE.
+## The GNOME app
 
-## Usage
+Three panes, as mail apps have them: the places (INSPIRE, and the queries you saved), the papers a query finds, and the paper chosen.
 
 - **Search** in INSPIRE's [search syntax](https://help.inspirehep.net/knowledge-base/inspire-paper-search/)
   (`a J.M.Maldacena.1`, `t black hole and topcite 100+`), or by an arXiv number, DOI, texkey, or
@@ -36,16 +35,14 @@ The saved queries and the sort are settings (GSettings, `net.xiupos.Heplio`).
 
 ## The command
 
-`heplio` searches in a terminal, and hands what it finds to refdir:
-
-```
+```shell
 heplio search a J.M.Maldacena.1 --sort cited          # the papers, with the start of their abstracts
 heplio show 1207.7214                                 # one paper, in detail
-heplio search 'a E.Witten.1 and de > today - 7' --bibtex | refdir add -   # this week's, into the library
-heplio refs 1207.7214 --limit 200 --bibtex | refdir add -                 # a paper's references
-heplio cites Maldacena:1997re --sort cited --keys     # keys, one a line: | xargs refdir add
+heplio search 'a E.Witten.1 and de > today - 7' --bibtex > week.bib   # this week's, as BibTeX
+heplio refs 1207.7214 --limit 200 --bibtex > refs.bib                 # a paper's references
+heplio cites Maldacena:1997re --sort cited --keys     # keys, one a line
 heplio saved                                          # the queries saved in the app
-heplio saved 1 --bibtex | refdir add -
+heplio saved 1 --bibtex
 heplio search 'topcite 1000+' --count
 ```
 
@@ -56,12 +53,14 @@ Lists give 25 papers unless `--limit` says otherwise. Exit status: 0, 1 when not
 
 Rust 1.88 or later. The app needs GTK 4.12 and libadwaita 1.8; both need GLib.
 
-```
+```shell
 cargo build --release                                       # both
 cargo build --release --no-default-features --features cli  # the command only, without GTK
 meson setup build && meson compile -C build    # with the desktop entry, icon, and settings schema
 sudo meson install -C build --no-rebuild
 ```
+
+`just test` checks the crate and the iOS app against the examples.
 
 ## License
 

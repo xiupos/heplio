@@ -1,22 +1,19 @@
-# Implementation Notes
+# Heplio for iOS and iPadOS
 
-Heplio for iOS and iPadOS: a search of INSPIRE-HEP. What the code does not say by itself: the
-reasons behind decisions, pitfalls, and what only the iPad can check.
+The iOS app's notes: what the code does not say, and what only the iPad can check. It does what
+`../SPEC.md` says, in the platform's way; where the spec says nothing, the crate's `../src/lib.rs`
+is the rule, and `../CLAUDE.md` has the reasons that do not depend on the platform. Commands here
+run from this folder.
 
-It implements heplio-gtk's `SPEC.md` (checked out at `~/Projects/heplio-gtk`), and its code,
-`src/lib.rs`, is the rule where the spec says nothing. `cases.json` here is a copy of its
-`tests/cases.json`: copy it again when it changes there. A change of behaviour goes into heplio-gtk
-first. The app does what heplio-gtk's app does, in the platform's way, as refdir-ios
-(`~/Projects/refdir-ios`) does refdir-gtk's: its layout, its code, and these notes follow
-refdir-ios's. heplio-gtk's `CLAUDE.md` has the reasons that do not depend on the platform.
-
-**Keep it small enough to read.** Four source files, no subfolders. It keeps no papers: no
-library, tags, notes, or markup, which are refdir's. Nothing is cached but a launch's PDFs.
+**Keep it small enough to read.** Four source files, no subfolders. No library: no tags, notes,
+or markup kept. Nothing is cached but a launch's PDFs.
 
 ## Environment
 
 - Swift Playgrounds on an iPad; there is no Mac and no Xcode. The project is written on Linux and
-  synced to the iPad with Syncthing.
+  synced to the iPad with Syncthing. Only this folder is synced, as `HeplioApp.swiftpm`: the
+  crate and the repository's `.git` are not on the iPad, and nothing in the app may need them.
+  `.stignore` keeps the build files of Playgrounds on the iPad.
 - `Package.swift` is as Playgrounds writes it: change it only as its app settings would, except
   for `additionalInfoPlistContentFilePath: "Info.plist"`. One target, `AppModule`, with
   `path: "."`, so every `.swift` file in the project is compiled. No packages, no extensions.
@@ -24,7 +21,7 @@ library, tags, notes, or markup, which are refdir's. Nothing is cached but a lau
   HTTPS, which is exempt. Playgrounds may drop the line of `Package.swift` that merges it: check
   it before uploading a build.
 - Fixed: the name Heplio, bundle ID `net.xiupos.heplio` and the team ID (the App Store's record,
-  from the first heplio-ios, whose builds went to 6), the AppIcon (heplio-gtk's icon, full-bleed
+  from the first heplio-ios, whose builds went to 6), the AppIcon (the GNOME app's icon, full-bleed
   on its dark ground; for a dark home screen, on none, its tracks a step lighter; for a tinted
   one, in greys on none), made from its SVG with `rsvg-convert` and ImageMagick, the orange
   accent colour, iOS 26, Swift 5 language mode. UI text is in English.
@@ -39,16 +36,14 @@ library, tags, notes, or markup, which are refdir's. Nothing is cached but a lau
 | `Sources/Fetch.swift` | The network: INSPIRE and arXiv |
 | `Sources/App.swift` | `@main`, `Store` (the saved queries, the sort, the list and its pages, copying, PDFs), the places, the list |
 | `Sources/Paper.swift` | `PaperPage`: one paper |
-| `cases.json` | heplio-gtk's examples |
 
 ## Testing
 
 `Core.swift` builds on Linux (Swift 6.4 here). Its tests, at the end of the file under
-`#if os(Linux)`, run every section of `cases.json` as heplio-gtk's `tests/cases.rs` does.
+`#if os(Linux)`, run every section of `../tests/cases.json` as the crate's `tests/cases.rs` does.
 
 ```bash
 swiftc -parse-as-library Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test
-/tmp/heplio-ios-test ~/Projects/heplio-gtk/tests/cases.json   # is the copy current?
 swiftc -parse-as-library -typecheck Sources/Core.swift Sources/Fetch.swift
 swiftc -frontend -parse Sources/App.swift Sources/Paper.swift   # syntax only
 ```
@@ -61,11 +56,11 @@ Everything that imports SwiftUI needs the iPad.
   number (`publication_info`'s), and a hit INSPIRE gives oddly is left out alone (`Record(hit:)`
   is failable). Lists ask for `first_author` and `author_count`, not `authors`: a collaboration's
   are megabytes. The page asks again for its one paper, with everything it shows.
-- **Plain text** is refdir-ios's converter (`TeX`), copied, with INSPIRE's HTML undone first
+- **Plain text** is a converter of its own (`TeX`), with INSPIRE's HTML undone first
   (`untagged`, `entities`): `<sup>` and `<sub>` become scripts. It reads `%`, `&`, and `#` as
-  text already, and an odd `$` as a dollar. `\bar` is an overline (U+0305), as heplio-gtk's
-  techxt makes it; refdir-ios's is a macron.
-- **The sort is sent always**, as heplio-gtk sends it: INSPIRE takes an unknown one silently.
+  text already, and an odd `$` as a dollar. `\bar` is an overline (U+0305), as the crate's
+  techxt makes it.
+- **The sort is sent always**, as the crate sends it: INSPIRE takes an unknown one silently.
 
 ## UI
 
@@ -94,7 +89,7 @@ Everything that imports SwiftUI needs the iPad.
 - **Saved queries** are `UserDefaults`' (`queries`, `[[q, sort]]`): there is no folder, and none
   is wanted for this alone. At first, the week's hep-th (`firstSaved`). The star saves or removes
   the query shown; a saved query's long press or a swipe to the left removes it.
-- **Menus as refdir-ios's**, in its order. A row's long press: Read, Share Link; Copy Key, Copy
+- **Menus** in the spec's order. A row's long press: Read, Share Link; Copy Key, Copy
   BibTeX; Open on INSPIRE, Open on arXiv; over it, with an arXiv number, the PDF's first page
   (`FirstPage`), downloaded when the menu shows it and kept, so that Read is then at once. A swipe
   to the left copies the key (only to the left: to the right goes back). The list's toolbar: the
@@ -115,7 +110,7 @@ Everything that imports SwiftUI needs the iPad.
   authors are shown only then, as the list's record has the first author alone.
 - **PDFs** are downloaded from arXiv into a launch's temporary folder (`Store.pdfs`, emptied at
   launch). The one read is downloaded first, then shown with Quick Look (`PDFReader`, a
-  `QLPreviewController` presented from UIKit, as refdir-ios's is), which has the list's PDFs
+  `QLPreviewController` presented from UIKit), which has the list's PDFs
   (`readingItems`), so that a swipe goes on to the one before or after. Those are downloaded as
   they are shown: `quickLookPreview` takes files only, hence UIKit. Quick Look tells no swipe,
   so the item shown is looked at twice a second (`tick`): it and its neighbours are downloaded,
