@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>net.xiupos.Heplio</id>
+  <name>Heplio</name>
+  <summary>Search INSPIRE-HEP for papers</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="net.xiupos">
+    <name>xiupos</name>
+  </developer>
+  <description>
+    <p>
+      Heplio searches INSPIRE-HEP, the database of high-energy physics, and shows what it finds:
+      a list of papers with the start of their abstracts, and each paper in detail. It keeps no
+      papers: copy a paper's key, and add it to your library with another app.
+    </p>
+    <ul>
+      <li>Search in INSPIRE's syntax, or by an arXiv number, DOI, texkey, or link</li>
+      <li>Sort by date, by citations, or by relevance, and scroll on through every page</li>
+      <li>See a paper's abstract, authors, journal, arXiv number, DOI, and keywords</li>
+      <li>Open its citations, its references, and each author's papers</li>
+      <li>Copy its key or its BibTeX</li>
+      <li>Save searches you come back to</li>
+    </ul>
+    <p>Heplio is not affiliated with INSPIRE.</p>
+  </description>
+  <launchable type="desktop-id">net.xiupos.Heplio.desktop</launchable>
+  <url type="homepage">https://github.com/xiupos/heplio</url>
+  <url type="bugtracker">https://github.com/xiupos/heplio/issues</url>
+  <url type="vcs-browser">https://github.com/xiupos/heplio</url>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+    <internet>always</internet>
+  </supports>
+  <releases>
+    <release version="0.1.0" date="2026-11-15"/>
+  </releases>
+</component>

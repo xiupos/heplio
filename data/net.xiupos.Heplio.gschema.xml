@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="net.xiupos.Heplio" path="/net/xiupos/Heplio/">
+    <key name="sort" type="s">
+      <choices>
+        <choice value="mostrecent"/>
+        <choice value="mostcited"/>
+        <choice value="bestmatch"/>
+      </choices>
+      <default>"mostrecent"</default>
+      <summary>Order of the list</summary>
+      <description>INSPIRE's sort of the query shown: most recent, most cited, or best match.</description>
+    </key>
+    <key name="queries" type="a(ss)">
+      <default>[('arxiv_eprints.categories:hep-th and de > today - 7', 'mostrecent')]</default>
+      <summary>Saved queries</summary>
+      <description>Each an INSPIRE query and its sort, in the sidebar's order. At first: the week's hep-th, cross-lists too.</description>
+    </key>
+    <key name="window-width" type="i">
+      <default>1280</default>
+      <summary>Window width</summary>
+    </key>
+    <key name="window-height" type="i">
+      <default>800</default>
+      <summary>Window height</summary>
+    </key>
+    <key name="window-maximized" type="b">
+      <default>false</default>
+      <summary>Window maximized</summary>
+    </key>
+  </schema>
+</schemalist>
