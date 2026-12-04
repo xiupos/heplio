@@ -36,7 +36,7 @@ The saved queries and the sort are settings (GSettings, `net.xiupos.Heplio`).
 
 ## The command
 
-```shell
+```sh
 heplio search a J.M.Maldacena.1 --sort cited          # the papers, with the start of their abstracts
 heplio show 1207.7214                                 # one paper, in detail
 heplio search 'a E.Witten.1 and de > today - 7' --bibtex > week.bib   # this week's, as BibTeX
@@ -54,7 +54,7 @@ Lists give 25 papers unless `--limit` says otherwise. Exit status: 0, 1 when not
 
 Rust 1.88 or later. The app needs GTK 4.12 and libadwaita 1.8; both need GLib.
 
-```shell
+```sh
 cargo build --release                  # both
 cargo build --release -p heplio        # the command only, without GTK
 meson setup gtk/build gtk && meson compile -C gtk/build   # with the desktop entry, icon, and settings schema

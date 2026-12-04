@@ -41,7 +41,7 @@ or markup kept. Nothing is cached but a launch's PDFs.
 `Core.swift` builds on Linux (Swift 6.4 here). Its tests, at the end of the file under
 `#if os(Linux)`, run every section of `../spec/cases.json` as the crate's `tests/cases.rs` does.
 
-```bash
+```sh
 swiftc -parse-as-library Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test
 swiftc -parse-as-library -typecheck Sources/Core.swift Sources/Fetch.swift
 swiftc -frontend -parse Sources/App.swift Sources/Paper.swift   # syntax only

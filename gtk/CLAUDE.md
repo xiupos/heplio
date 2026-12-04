@@ -67,7 +67,7 @@ Crates are renamed: `gtk` is gtk4 and `adw` is libadwaita.
 Run it on a virtual X server, so that it never touches the real screen. Needs
 `xorg-server-xvfb`, `xdotool`, ImageMagick, and the network.
 
-```bash
+```sh
 Xvfb :99 -screen 0 1400x900x24 -nolisten tcp &
 mkdir -p /tmp/hv/config
 dbus-run-session -- env GSETTINGS_BACKEND=keyfile GTK_A11Y=none DISPLAY=:99 WAYLAND_DISPLAY= GDK_BACKEND=x11 GSK_RENDERER=cairo GDK_DEBUG=no-portals XDG_CONFIG_HOME=/tmp/hv/config ./target/debug/heplio-gtk
