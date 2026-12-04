@@ -1,11 +1,11 @@
 # Heplio
 
-What every Heplio program does: the GNOME app with its command, `heplio`, and [the iOS app](ios).
+What every Heplio program does: the GNOME app with its command, `heplio`, and [the iOS app](../ios).
 Heplio searches [INSPIRE-HEP](https://inspirehep.net) and shows what it finds. It keeps only the
 queries the user saves; a paper's key or BibTeX is copied into the user's own library.
 
-The rules marked **(cases)** have examples in [`tests/cases.json`](tests/cases.json), a section
-each, which every program runs as tests. Anything not said here is the program's.
+The rules marked **(cases)** have examples in [`cases.json`](cases.json), next to this file, a
+section each, which every program runs as tests. Anything not said here is the program's.
 
 ## Places
 

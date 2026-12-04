@@ -1,153 +1,32 @@
 # Heplio
 
-A search of INSPIRE-HEP that keeps no papers. The crate at the top is the command (`heplio`) and
-the GNOME app (`heplio-gtk`); `ios/` is the iOS app, with its own `CLAUDE.md`. These notes are the
-crate's: what the code does not say, and how to test the app.
+A search of INSPIRE-HEP that keeps no papers: a command (`heplio`), a GNOME app (`heplio-gtk`),
+and an iOS app. They share behaviour, not code or design. Each folder has its own `CLAUDE.md`,
+with the notes for its part; this one has what they share. No library: no tags, notes, files, or
+PDFs kept.
 
-- **Behaviour** goes into `SPEC.md` first, with examples in `tests/cases.json`, then into the crate,
-  then into the iOS app, or say that it has not caught up. Both run the examples: `just test`.
-- **Keep it small** (`wc -l src/*.rs src/bin/*.rs src/bin/*/*.rs tests/*.rs`), never squeezing
-  code to get there. No library: no tags, notes, files, or PDFs kept.
-
-## Layout
-
-One package: a library without GTK, and two binaries behind features (`cli`: clap; `gui`: gtk4,
-libadwaita, relm4), both on by default. Both turn on `settings` (`gio`, without GTK), for the
-saved queries. `cargo build --no-default-features --features cli` builds the command without GTK.
-
-| Path | Contents |
+| Folder | Contents |
 |---|---|
-| `src/lib.rs` | Queries and the links typed, INSPIRE's requests, records, a list's BibTeX, plain text, saving a query |
-| `src/settings.rs` | GSettings: opening them, the saved queries |
-| `src/bin/heplio.rs` | The command |
-| `src/bin/heplio-gtk/main.rs` | The window: places, the list and its pages, the sort, saved queries, the rows' actions |
-| `src/bin/heplio-gtk/paper.rs` | `PaperPane`: one paper |
-| `src/bin/heplio-gtk/preview.rs` | Previews by GNOME's previewer, Sushi |
-| `tests/cases.json`, `tests/cases.rs` | `SPEC.md`'s rules as examples, shared with the iOS app, a section each |
-| `data/`, `build.rs`, `meson.build` | Icons, desktop entry, metainfo, the settings schema |
+| `spec/` | What every program does (`SPEC.md`), with examples (`cases.json`), in no particular language |
+| `heplio/` | The crate `heplio`: the library, the reference implementation of the spec, and the command |
+| `gtk/` | The crate `heplio-gtk`: the GNOME app, on the library |
+| `ios/` | The iOS and iPadOS app, in Swift: the spec implemented again |
 
-Crates are renamed: `gtk` is gtk4 and `adw` is libadwaita. Check with `cargo test`,
-`cargo clippy --all-targets`, and `cargo fmt`.
+## The spec
 
-## Core
+- **Behaviour** goes into `spec/SPEC.md` first, with examples in `spec/cases.json`, then into the
+  library (`heplio/src/lib.rs`), then into the iOS app (`ios/Sources/Core.swift`), or say that it
+  has not caught up.
+- `just test` runs the crates' tests and the iOS app's against `spec/cases.json`. Run it after
+  any change to `spec/`.
 
-- **INSPIRE's JSON**, not its BibTeX, as the record: the list needs abstracts and counts. Lists
-  ask for `first_author` and `author_count`, never `authors`, which for a collaboration is
-  megabytes. The pane asks again for the one paper, with everything it shows, as `q=recid:N`,
-  since `/api/literature/N` ignores `fields`. BibTeX is asked for only to copy it, and copied as
-  INSPIRE writes it.
-- **The key** is the first of `texkeys`: the one INSPIRE's BibTeX has.
-- **serde** reads a hit into structs with defaults, one hit at a time, so that a hit INSPIRE
-  gives oddly is left out alone. `publication_info`'s values come as strings or numbers (`Text`).
-- **The sort is sent always**, `bestmatch` too, which is INSPIRE's default for a query: INSPIRE
-  takes an unknown `sort` silently, so a missing one would hide a mistake.
-- **Fetching** is blocking (`ureq`, one agent, 30 s), in relm4's `spawn_oneshot_command`. Nothing is
-  cached. Errors are short sentences; the details go to stderr.
-- **Plain text** is techxt's (`heplio::plain`), pinned, as it is in alpha: check the titles after
-  updating it. INSPIRE's text is not quite TeX: HTML is undone first, and a bare `%` (`95% CL`
-  would lose the rest), `&`, `#`, and an odd `$` are escaped. `\bar{t}` is `t` with U+0305.
-- **Saved queries** are GSettings (`queries`, `a(ss)`), not a file: there is no folder to keep them
-  in, and none is wanted for this alone. The command reads them through the same
-  `settings::open`, which gives None rather than a crash where no schema is.
+## The repository
 
-## Command
-
-- **Searching, not keeping**: `search`, `show`, `refs`, `cites`, `saved`. For other programs it
-  prints `--keys`, a key a line, or `--bibtex`, INSPIRE's BibTeX.
-- **`--bibtex` asks for the list's BibTeX** (`format=bibtex`), a page of 25 at a time, not each
-  paper's: one request a page. It has no total, so its pages end at a short page, the limit, or
-  INSPIRE's 10,000th result (`has_more(u64::MAX, page)`). `bibtex_entries` splits a page at the
-  lines that start with `@`, so that `--limit` cuts between entries.
-- **Pauses** of 350 ms before each request but the first: INSPIRE allows about 15 per 5 seconds.
-  `refs` and `cites` ask first for the paper's recid alone (`lookup`, `fields=control_number`): a
-  collaboration's `authors` are megabytes.
-- **One paper** for `show`, `refs`, and `cites`: two are asked for, to tell one from many.
-- **Output.** Bold and dim only on a terminal, without `NO_COLOR`; lines wrapped to `$COLUMNS`,
-  else 80, at most 100. Counts and messages go to stderr, so that a pipe gets only papers.
-- **Exit status**: 0; 1 when nothing was found (no results, no one paper, no such saved query);
-  2 when it could not run (INSPIRE, the settings).
-
-## App
-
-- **Components** are relm4's: `#[relm4::component]` with `view!` and `#[watch]`, a factory for the
-  places and for the pane's rows (`InfoRow`), `TypedListView` for the list, relm4's actions and
-  `menu!`.
-- **Three panes**: two `AdwNavigationSplitView`s, one inside the other's content. Under 860sp
-  the inner one collapses, under 560sp both.
-- **One list.** Citations, references, an author's papers, and saved queries are queries shown
-  in the one list, with `q` in the field, not pages pushed over it.
-- **The sort is the setting** `sort`, the setting's own action (`win.sort`) in the sort menu.
-  Showing a query sets it to the query's sort (`App::start`), and its change then finds the query
-  already in that sort, and searches nothing more; a change by the menu searches again.
-- **Searches are numbered** (`App::search`): a page answering one that another has replaced is
-  dropped, and so is a page of a list the user left.
-- **Pages.** The next is asked for at the bottom edge of the list (`edge-reached`), once at a
-  time (`more`, which also shows the spinner over the list's end).
-- **The places**: INSPIRE, then the saved queries under a heading (`set_header_func`, by the
-  row's widget name; `invalidate_headers` after a rebuild). The row of the query shown is
-  selected, a saved one's or else INSPIRE's. Choosing INSPIRE keeps the search shown, unless that
-  is a saved query, which it leaves for an empty field.
-- **Menus on rows.** A right click, or a long press, opens a row's menu (`context_menu`): a paper's
-  Preview PDF, Copy Key, Copy BibTeX, Open on INSPIRE, Open on arXiv, by its recid; a saved query's
-  Remove, by its index. Their actions are the window's, with a target, so that one menu model serves
-  every row. The pane's buttons send the same `RowAction` to the window, with its record.
-- **The paper pane** shows the list's record at once, and the whole one when it is in, with a
-  spinner in its header meanwhile. The title is the pane's heading (`show_title: false`), not the
-  header's, where it would be cut short.
-- **Pango markup.** Labels are plain text by default, but `adw::ActionRow` titles are markup:
-  rows with text from INSPIRE set `use_markup: false`. A status page's description is markup:
-  an error goes through `markup_escape_text`.
-- **Settings** are GSettings (`net.xiupos.Heplio`: `sort`, `queries`, the window's size). Meson
-  installs the schema; `build.rs` compiles it into the build. `settings()` takes the built one
-  first: an installed schema may be older, without a key the program reads, which GLib makes a
-  crash.
-- **Previews** are Sushi's (`org.gnome.NautilusPreviewer2`), by `preview.rs`: a PDF is downloaded
-  from arXiv into `$XDG_CACHE_HOME/heplio`, emptied at startup, and then shown; one there already is
-  shown at once, toggled by the space bar. Sushi takes a file, not a link, hence the download;
-  without Sushi, the browser opens the link instead. `wanted` is the paper whose download is to be
-  shown: an older download, done after a newer was asked for, is kept but not shown. The space bar
-  finds the row with the focus by its widget's name, the recid. Sushi's arrow keys (`Msg::Step`) put
-  the paper before or after in the pane, the list's focus following (`grab_focus`, then `scroll_to`
-  with `FOCUS`). A pane replaced while it has the focus gives it up first (`put`): left to the new
-  pane, the focus would go to its abstract, a selectable label, and select it all. The title is not
-  selectable, for the same reason.
-- **Toasts** have high priority, so that a new one replaces the one shown.
-
-## Testing the app
-
-Run it on a virtual X server, so that it never touches the real screen. Needs
-`xorg-server-xvfb`, `xdotool`, ImageMagick, and the network.
-
-```bash
-Xvfb :99 -screen 0 1400x900x24 -nolisten tcp &
-mkdir -p /tmp/hv/config
-dbus-run-session -- env GSETTINGS_BACKEND=keyfile GTK_A11Y=none DISPLAY=:99 WAYLAND_DISPLAY= GDK_BACKEND=x11 GSK_RENDERER=cairo GDK_DEBUG=no-portals XDG_CONFIG_HOME=/tmp/hv/config ./target/debug/heplio-gtk
-```
-
-Drive it with `xdotool`, and look with `DISPLAY=:99 import -window root /tmp/hv/shot.png`.
-
-- The app takes a few seconds to show its window: wait for it before typing. The field has the
-  focus at startup: `xdotool type 'a E.Witten.1'; xdotool key Return`.
-- `GSETTINGS_BACKEND=keyfile` keeps the settings, the saved queries too, in
-  `$XDG_CONFIG_HOME/glib-2.0/settings/keyfile`, apart from the user's.
-- `xdotool search --onlyvisible --name .` finds the window for `xdotool windowsize`, which
-  shows the narrow layouts.
-- `xclip -o -selection clipboard -display :99` shows what Copy Key and Copy BibTeX copied.
-- `xdotool click 5`, repeated over the list, scrolls it to its end and loads the next page.
-- `HTTPS_PROXY=http://127.0.0.1:9` in the app's environment makes every request fail.
-- Keys: `xdotool key` without `--window`, to the window with the focus; with `--window`, the
-  events are synthetic, which GTK ignores.
-- Sushi, which D-Bus starts, gets the environment of `dbus-run-session`, not the app's: give the
-  variables before it, `env XDG_CACHE_HOME=/tmp/hv/cache GTK_A11Y=none NO_AT_BRIDGE=1 DISPLAY=:99
-  … dbus-run-session -- ./target/debug/heplio-gtk`, or it fails to start. Without a window
-  manager its window is small, at the top left; `xdotool windowfocus` on it (`xdotool search
-  --name '\.pdf'`) before its arrow keys.
-- The command needs no display. For `saved`, give it the app's test settings:
-  `GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME=/tmp/hv/config`.
-- Another `heplio-gtk` may be the user's own: stop only those whose environment has `DISPLAY=:99`.
-
-## Not verified
-
-- The 429 message
-- The 10,000-result limit at the end of a long list, in the app and the command
-- Opening links in the browser, and the PDF there without Sushi
+- One Cargo workspace at the top (`heplio`, `gtk`): one `Cargo.lock`, one `target/`, one
+  `rustfmt.toml`. Cargo's commands run from the top: `cargo test`, `cargo clippy --all-targets`,
+  and `cargo fmt` check both crates; `-p heplio` the library and the command alone, without GTK.
+- Both crates have the workspace's version. Meson (`gtk/meson.build`) builds and installs the
+  command and the app, with the app's desktop files and the library's settings schema.
+- **Keep it small** (`wc -l heplio/src/*.rs heplio/tests/*.rs gtk/src/*.rs`), never squeezing
+  code to get there.
+- `git log --follow` goes back through the move into these folders.

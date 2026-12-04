@@ -2,7 +2,8 @@ project('heplio', version: '0.1.0', license: 'MIT', meson_version: '>= 0.59')
 
 id = 'net.xiupos.Heplio'
 datadir = get_option('datadir')
-manifest = meson.project_source_root() / 'Cargo.toml'
+# The workspace at the top of the repository: the command's crate and the app's
+manifest = meson.project_source_root() / '..' / 'Cargo.toml'
 
 # Cargo builds the command and the app; Meson installs them
 cargo = find_program('cargo')
@@ -10,7 +11,7 @@ custom_target(
   'cargo-build',
   output: ['heplio', 'heplio-gtk'],
   command: [
-    cargo, 'build', '--release', '--manifest-path', manifest,
+    cargo, 'build', '--release', '--manifest-path', manifest, '--workspace',
     '--target-dir', meson.project_build_root() / 'target',
     '&&', 'cp', 'target' / 'release' / 'heplio', 'target' / 'release' / 'heplio-gtk', '@OUTDIR@',
   ],
@@ -29,7 +30,8 @@ desktop = configure_file(
   install_dir: datadir / 'applications',
 )
 install_data('data' / id + '.metainfo.xml', install_dir: datadir / 'metainfo')
-install_data('data' / id + '.gschema.xml', install_dir: datadir / 'glib-2.0' / 'schemas')
+# The schema is the library's, as the command reads the saved queries too
+install_data('..' / 'heplio' / 'data' / id + '.gschema.xml', install_dir: datadir / 'glib-2.0' / 'schemas')
 install_subdir('data' / 'icons' / 'hicolor', install_dir: datadir / 'icons')
 import('gnome').post_install(glib_compile_schemas: true, gtk_update_icon_cache: true, update_desktop_database: true)
 

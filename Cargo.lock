@@ -701,17 +701,24 @@ name = "heplio"
 version = "0.1.0"
 dependencies = [
  "clap",
- "gdk4-wayland",
- "gdk4-x11",
  "gio",
- "gtk4",
  "html-escape",
- "libadwaita",
- "relm4",
  "serde",
  "serde_json",
  "techxt",
  "ureq",
+]
+
+[[package]]
+name = "heplio-gtk"
+version = "0.1.0"
+dependencies = [
+ "gdk4-wayland",
+ "gdk4-x11",
+ "gtk4",
+ "heplio",
+ "libadwaita",
+ "relm4",
 ]
 
 [[package]]

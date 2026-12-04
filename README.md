@@ -4,9 +4,10 @@ A search of [INSPIRE-HEP](https://inspirehep.net) for papers, on GNOME, in a ter
 
 | | |
 |---|---|
-| `heplio-gtk`, `heplio` | The GNOME app and the command, in Rust: this folder |
+| [spec](spec) | What every Heplio program does ([SPEC.md](spec/SPEC.md)), with examples that each runs ([cases.json](spec/cases.json)) |
+| [heplio](heplio) | The library and the `heplio` command, in Rust |
+| [gtk](gtk) | The GNOME app, `heplio-gtk`, in Rust |
 | [ios](ios) | The app for iPhone and iPad |
-| [SPEC.md](SPEC.md) | What every Heplio program does, with examples in [tests/cases.json](tests/cases.json) that each runs |
 
 ## The GNOME app
 
@@ -54,13 +55,13 @@ Lists give 25 papers unless `--limit` says otherwise. Exit status: 0, 1 when not
 Rust 1.88 or later. The app needs GTK 4.12 and libadwaita 1.8; both need GLib.
 
 ```shell
-cargo build --release                                       # both
-cargo build --release --no-default-features --features cli  # the command only, without GTK
-meson setup build && meson compile -C build    # with the desktop entry, icon, and settings schema
-sudo meson install -C build --no-rebuild
+cargo build --release                  # both
+cargo build --release -p heplio        # the command only, without GTK
+meson setup gtk/build gtk && meson compile -C gtk/build   # with the desktop entry, icon, and settings schema
+sudo meson install -C gtk/build --no-rebuild
 ```
 
-`just test` checks the crate and the iOS app against the examples.
+`just test` checks the crates and the iOS app against the examples; `just --list` shows the rest.
 
 ## License
 

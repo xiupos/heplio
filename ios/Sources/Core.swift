@@ -1,7 +1,7 @@
-// Heplio's rules (SPEC.md): queries and the links typed, INSPIRE's requests, the records
+// Heplio's rules (spec/SPEC.md): queries and the links typed, INSPIRE's requests, the records
 // a search gives, short names, counts, plain text, and the saved queries. Foundation only, no
 // networking, so that it builds and is tested on Linux: the tests are at the end, and run
-// tests/cases.json, the examples every Heplio program runs
+// spec/cases.json, the examples every Heplio program runs
 
 import Foundation
 
@@ -619,7 +619,7 @@ private struct TeX {
 
 // Linux only: the app never builds this. Run with
 //   swiftc -parse-as-library ios/Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test
-// It runs tests/cases.json at the top of the repository, or the file whose path it is given
+// It runs spec/cases.json at the top of the repository, or the file whose path it is given
 #if os(Linux)
 @main
 enum Tests {
@@ -636,7 +636,7 @@ enum Tests {
 
     static func main() {
         let path = CommandLine.arguments.dropFirst().first
-            ?? URL(fileURLWithPath: "../../tests/cases.json", relativeTo: URL(fileURLWithPath: #filePath)).path
+            ?? URL(fileURLWithPath: "../../spec/cases.json", relativeTo: URL(fileURLWithPath: #filePath)).path
         let data = try! Data(contentsOf: URL(fileURLWithPath: path))
         let cases = try! JSONSerialization.jsonObject(with: data) as! [String: Any]
         func section(_ name: String) -> [Any] {

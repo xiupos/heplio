@@ -1,9 +1,9 @@
 # Heplio for iOS and iPadOS
 
 The iOS app's notes: what the code does not say, and what only the iPad can check. It does what
-`../SPEC.md` says, in the platform's way; where the spec says nothing, the crate's `../src/lib.rs`
-is the rule, and `../CLAUDE.md` has the reasons that do not depend on the platform. Commands here
-run from this folder.
+`../spec/SPEC.md` says, in the platform's way; where the spec says nothing, the library's
+`../heplio/src/lib.rs` is the rule, and `../heplio/CLAUDE.md` has the reasons that do not depend
+on the platform. Commands here run from this folder.
 
 **Keep it small enough to read.** Four source files, no subfolders. No library: no tags, notes,
 or markup kept. Nothing is cached but a launch's PDFs.
@@ -39,7 +39,7 @@ or markup kept. Nothing is cached but a launch's PDFs.
 ## Testing
 
 `Core.swift` builds on Linux (Swift 6.4 here). Its tests, at the end of the file under
-`#if os(Linux)`, run every section of `../tests/cases.json` as the crate's `tests/cases.rs` does.
+`#if os(Linux)`, run every section of `../spec/cases.json` as the crate's `tests/cases.rs` does.
 
 ```bash
 swiftc -parse-as-library Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test

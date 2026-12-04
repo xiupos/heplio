@@ -1,4 +1,4 @@
-//! Heplio: INSPIRE-HEP's literature search, as `SPEC.md` has it. Queries and their links, the
+//! Heplio: INSPIRE-HEP's literature search, as `spec/SPEC.md` has it. Queries and their links, the
 //! records a search gives, the TeX of titles and abstracts as plain text, and the saved queries.
 //! Requests block (`ureq`); nothing here knows GTK
 

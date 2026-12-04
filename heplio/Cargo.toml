@@ -1,0 +1,30 @@
+[package]
+name = "heplio"
+description = "A search of INSPIRE-HEP: the library and the command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "heplio"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[features]
+default = ["cli"]
+cli = ["dep:clap", "settings"]
+# The saved queries, which the command and the app read: GSettings, without GTK
+settings = ["dep:gio"]
+
+[dependencies]
+# HTML's entities in titles and abstracts
+html-escape = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Titles' TeX as text; in alpha, so pinned
+techxt = "=0.2.1"
+ureq = "3.5.0"
+clap = { version = "4", features = ["derive"], optional = true }
+gio = { version = "0.22", optional = true }

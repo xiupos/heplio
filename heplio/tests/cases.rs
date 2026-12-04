@@ -1,11 +1,11 @@
-//! The examples of `tests/cases.json`, which every Heplio program runs
+//! The examples of `spec/cases.json`, which every Heplio program runs
 
 use heplio::{Query, Record};
 use serde_json::{Value, json};
 
 fn cases(section: &str) -> Vec<Value> {
     static CASES: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
-        serde_json::from_str(include_str!("cases.json")).expect("cases.json is JSON")
+        serde_json::from_str(include_str!("../../spec/cases.json")).expect("cases.json is JSON")
     });
     CASES[section].as_array().unwrap_or_else(|| panic!("no section {section}")).clone()
 }
