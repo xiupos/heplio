@@ -22,8 +22,7 @@ const PAPER_FIELDS: &str = "control_number,titles.title,authors.full_name,author
     dois.value,texkeys,citation_count,citation_count_without_self_citations,publication_info,\
     number_of_pages,references.record,document_type,keywords,report_numbers.value";
 /// The program and where to find it, as INSPIRE asks of its clients
-const USER_AGENT: &str =
-    concat!("heplio/", env!("CARGO_PKG_VERSION"), " (https://github.com/xiupos/heplio)");
+const USER_AGENT: &str = concat!("heplio/", env!("CARGO_PKG_VERSION"), " (https://github.com/xiupos/heplio)");
 pub const SEARCH_TIPS: &str = "https://help.inspirehep.net/knowledge-base/inspire-paper-search/";
 
 /// INSPIRE's orders, by their `sort` value, and their names
