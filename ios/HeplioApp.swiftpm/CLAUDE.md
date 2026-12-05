@@ -3,7 +3,7 @@
 SwiftUI, Swift Playgrounds on an iPad; no Mac, no Xcode. It does what `../../spec/SPEC.md` says in the platform's way, with `../../heplio/src/lib.rs` as the rule where the spec says nothing. Reasons that do not depend on the platform: `../../heplio/CLAUDE.md`. Commands run from this folder.
 
 - Four files in `Sources/`, no subfolders. `Core.swift` is the spec, Foundation only, with the tests; `Fetch.swift` the network. Nothing kept but saved queries, nothing cached but a launch's PDFs.
-- Test on Linux; build with `just ios-build` (xtool, Linux) or `just ios-xcode` (Xcode, macOS and CI); the rest needs the iPad:
+- Test on Linux; build with `just ios-xtool` (xtool, Linux) or `just ios-xcode` (Xcode, macOS and CI); the rest needs the iPad:
 
   ```sh
   swiftc -parse-as-library Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test
@@ -16,7 +16,7 @@ SwiftUI, Swift Playgrounds on an iPad; no Mac, no Xcode. It does what `../../spe
 
 - Syncthing shares `ios/` with the iPad; `../.stignore` keeps Playgrounds' build files there. Nothing may need a file outside this folder.
 - `Package.swift` is Playgrounds': change it only as its settings would, except `additionalInfoPlistContentFilePath: "Info.plist"`. One target, `path: "."`. No packages, no extensions.
-- `../Package.swift` and `../xtool.yml` are xtool's, kept off the iPad by `../.stignore`. Keep their platform, language mode, features, and bundle ID in step with Playgrounds'.
+- `../../ios-xtool/` is xtool's project. Keep its platform, language mode, features, and bundle ID in step with Playgrounds'.
 - `Info.plist`: `ITSAppUsesNonExemptEncryption` = `false` (only system HTTPS). Playgrounds may drop the line that merges it: check before uploading.
 - `*.sync-conflict-*` files in `Sources/` cause "invalid redeclaration": delete them.
 

@@ -23,9 +23,9 @@ ios-test:
     swiftc -parse-as-library ios/HeplioApp.swiftpm/Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test
     swiftc -parse-as-library -typecheck ios/HeplioApp.swiftpm/Sources/Core.swift ios/HeplioApp.swiftpm/Sources/Fetch.swift
 
-# Build the iOS app with xtool, into ios/xtool/
-ios-build:
-    cd ios && xtool dev build
+# Build the iOS app with xtool, into ios-xtool/xtool/
+ios-xtool:
+    cd ios-xtool && xtool dev build
 
 # Build the Playgrounds project with Xcode, as the iPad does (macOS only)
 ios-xcode:
