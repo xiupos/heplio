@@ -1,67 +1,50 @@
 # Heplio
 
-A search of [INSPIRE-HEP](https://inspirehep.net) for papers, on GNOME, in a terminal, and on iPhone and iPad. It shows what INSPIRE finds and keeps no papers: copy a paper's key or BibTeX into your own library. Heplio is not affiliated with INSPIRE.
+A search of [INSPIRE-HEP](https://inspirehep.net), on GNOME, in a terminal, and on iPhone and iPad. It keeps no papers: copy a paper's key or BibTeX into your own library. Not affiliated with INSPIRE.
 
-| | |
+| Folder | |
 |---|---|
-| [spec](spec) | What every Heplio program does ([SPEC.md](spec/SPEC.md)), with examples that each runs ([cases.json](spec/cases.json)) |
-| [heplio](heplio) | The library and the `heplio` command, in Rust |
-| [gtk](gtk) | The GNOME app, `heplio-gtk`, in Rust |
-| [ios](ios) | The app for iPhone and iPad |
+| [spec](spec) | What every program does ([SPEC.md](spec/SPEC.md)) and its test cases |
+| [heplio](heplio) | The library and the `heplio` command (Rust) |
+| [gtk](gtk) | For GNOME (Rust, GTK 4, libadwaita) |
+| [ios](ios/HeplioApp.swiftpm) | For iPhone and iPad (SwiftUI, Swift Playgrounds) |
 
 ## The GNOME app
 
-Three panes, as mail apps have them: the places (INSPIRE, and the queries you saved), the papers a query finds, and the paper chosen.
-
-- **Search** in INSPIRE's [search syntax](https://help.inspirehep.net/knowledge-base/inspire-paper-search/)
-  (`a J.M.Maldacena.1`, `t black hole and topcite 100+`), or by an arXiv number, DOI, texkey, or
-  link. Enter searches; scrolling to the end loads the next 25.
-- **Sort** by date, citations, or relevance.
-- **A paper** shows its abstract, authors and their affiliations, journals, arXiv number, DOIs,
-  keywords, and counts. Its citations, references, and each author open as searches.
-- **PDF** shows its PDF from arXiv over the window, in GNOME's previewer; on the list, the space bar
-  does it, and the previewer's arrow keys go through the list.
-- **Copy Key** copies INSPIRE's texkey; **Copy BibTeX**, INSPIRE's BibTeX. A right click on a
-  paper of the list does the same.
-- **The star** saves the query shown as a place, or removes it.
+Search in INSPIRE's [syntax](https://help.inspirehep.net/knowledge-base/inspire-paper-search/) (`a J.M.Maldacena.1`, `t black hole and topcite 100+`) or by arXiv number, DOI, texkey, or link. Sort by date, citations, or relevance. A paper's citations, references, and authors open as searches. `Space` on a paper previews its PDF. The star saves the query.
 
 | Key | Action |
 |---|---|
-| Ctrl+F, Ctrl+L | Search |
-| Ctrl+D | Save the query, or remove it |
-| Ctrl+Shift+C | Copy the paper's key |
-| Ctrl+Q | Quit |
-
-The saved queries and the sort are settings (GSettings, `net.xiupos.Heplio`).
+| `Ctrl+F`, `Ctrl+L` | Search |
+| `Ctrl+D` | Save or remove the query |
+| `Ctrl+Shift+C` | Copy the paper's key |
+| `Space` | Preview the PDF |
 
 ## The command
 
 ```sh
-heplio search a J.M.Maldacena.1 --sort cited          # the papers, with the start of their abstracts
-heplio show 1207.7214                                 # one paper, in detail
-heplio search 'a E.Witten.1 and de > today - 7' --bibtex > week.bib   # this week's, as BibTeX
-heplio refs 1207.7214 --limit 200 --bibtex > refs.bib                 # a paper's references
-heplio cites Maldacena:1997re --sort cited --keys     # keys, one a line
-heplio saved                                          # the queries saved in the app
+heplio search a J.M.Maldacena.1 --sort cited
+heplio show 1207.7214
+heplio search 'a E.Witten.1 and de > today - 7' --bibtex > week.bib
+heplio refs 1207.7214 --limit 200 --bibtex > refs.bib
+heplio cites Maldacena:1997re --sort cited --keys
+heplio saved                     # the queries saved in the app
 heplio saved 1 --bibtex
 heplio search 'topcite 1000+' --count
 ```
 
-Lists give 25 papers unless `--limit` says otherwise. Exit status: 0, 1 when nothing was found,
-2 when it could not run.
+Lists give 25 papers unless `--limit`. Exit status: 0; 1 if nothing was found; 2 if it could not run.
 
 ## Building
 
-Rust 1.88 or later. The app needs GTK 4.12 and libadwaita 1.8; both need GLib.
+Rust 1.88+, GLib. The app needs GTK 4.12+ and libadwaita 1.8+.
 
 ```sh
-cargo build --release                  # both
-cargo build --release -p heplio        # the command only, without GTK
-meson setup gtk/build gtk && meson compile -C gtk/build   # with the desktop entry, icon, and settings schema
-sudo meson install -C gtk/build --no-rebuild
+cargo install --path heplio                                # the command only
+meson setup gtk/build gtk && meson install -C gtk/build    # both, with desktop files and schema
 ```
 
-`just test` checks the crates and the iOS app against the examples; `just --list` shows the rest.
+`just test` checks both crates and the iOS app against the spec.
 
 ## License
 
