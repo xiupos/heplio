@@ -35,6 +35,10 @@ heplio search 'topcite 1000+' --count
 
 Lists give 25 papers unless `--limit`. Exit status: 0; 1 if nothing was found; 2 if it could not run.
 
+## Installing
+
+[Releases](https://github.com/xiupos/heplio/releases) have a Flatpak bundle, a `.deb` for Debian 13, Ubuntu 26.04, or newer, and an unsigned `.ipa` to sideload.
+
 ## Building
 
 Rust 1.93+, GLib. The app needs GTK 4.12+ and libadwaita 1.7+.

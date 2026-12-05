@@ -1,0 +1,33 @@
+id: net.xiupos.Heplio
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: heplio-gtk
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=network
+  - --talk-name=org.gnome.NautilusPreviewer
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  # Cargo fetches the crates: not for Flathub, which builds offline
+  build-args:
+    - --share=network
+modules:
+  - name: heplio
+    buildsystem: meson
+    subdir: gtk
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - target
+          - build
+          - dist
+          - gtk/build
+          - ios
+          - ios-xtool
