@@ -1,4 +1,4 @@
-//! Compiles the schema next to the build, where the programs look first: it has this build's keys
+//! Compiles the schema next to the build, where debug builds look first: it has this build's keys
 
 fn main() {
     let out = std::env::var("OUT_DIR").unwrap();
