@@ -1,6 +1,4 @@
-//! Heplio: INSPIRE-HEP's literature search, as `spec/SPEC.md` has it. Queries and their links, the
-//! records a search gives, the TeX of titles and abstracts as plain text, and the saved queries.
-//! Requests block (`ureq`); nothing here knows GTK
+//! INSPIRE-HEP's search, as `spec/SPEC.md` has it. Requests block (`ureq`)
 
 #[cfg(feature = "settings")]
 pub mod settings;
@@ -10,7 +8,6 @@ use serde_json::Value;
 use std::fmt::Write as _;
 use std::time::Duration;
 
-/// Papers a page of a list has
 pub const PAGE: u32 = 25;
 /// INSPIRE gives no result past the 10,000th
 const MAX_RESULTS: u64 = 10_000;
@@ -21,15 +18,13 @@ const PAPER_FIELDS: &str = "control_number,titles.title,authors.full_name,author
     authors.affiliations.value,collaborations.value,earliest_date,abstracts.value,arxiv_eprints,\
     dois.value,texkeys,citation_count,citation_count_without_self_citations,publication_info,\
     number_of_pages,references.record,document_type,keywords,report_numbers.value";
-/// The program and where to find it, as INSPIRE asks of its clients
+/// As INSPIRE asks of its clients
 const USER_AGENT: &str = concat!("heplio/", env!("CARGO_PKG_VERSION"), " (https://github.com/xiupos/heplio)");
 pub const SEARCH_TIPS: &str = "https://help.inspirehep.net/knowledge-base/inspire-paper-search/";
 
-/// INSPIRE's orders, by their `sort` value, and their names
 pub const SORTS: [(&str, &str); 3] =
     [("mostrecent", "Most Recent"), ("mostcited", "Most Cited"), ("bestmatch", "Best Match")];
 
-/// What a list shows: INSPIRE's answer to `q`, in the order `sort`
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Query {
     pub q: String,
@@ -41,14 +36,12 @@ impl Query {
         Query { q: q.into(), sort: sort.into() }
     }
 
-    /// The list on INSPIRE's site
     pub fn url(&self) -> String {
         format!("https://inspirehep.net/search?p={}&sort={}", encode(&self.q), encode(&self.sort))
     }
 }
 
-/// What is typed into the search, as INSPIRE's query: `recid:N` for an INSPIRE link, `arxiv:<id>`
-/// for an arXiv link, `doi:<doi>` for a doi.org link. Anything else as it is, trimmed
+/// An INSPIRE, arXiv or doi.org link as `recid:N`, `arxiv:<id>` or `doi:<doi>`
 pub fn query(typed: &str) -> String {
     let typed = typed.trim();
     let after = |prefix: &str| {
@@ -68,7 +61,7 @@ pub fn query(typed: &str) -> String {
     typed.to_owned()
 }
 
-/// Saves the query, at the end, or removes it, and every copy of it, if it is saved
+/// Removes every copy if it is saved
 pub fn toggle(saved: &mut Vec<Query>, query: &Query) {
     if saved.contains(query) {
         saved.retain(|s| s != query);
@@ -79,35 +72,32 @@ pub fn toggle(saved: &mut Vec<Query>, query: &Query) {
 
 // MARK: - Requests
 
-/// A page of a list, from 1
+/// Pages count from 1
 pub fn list_url(query: &Query, page: u32) -> String {
     let (q, sort) = (encode(query.q.trim()), encode(&query.sort));
     format!("{API}?q={q}&sort={sort}&size={PAGE}&page={page}&fields={}", encode(LIST_FIELDS))
 }
 
-/// A page of a list, as INSPIRE's BibTeX
 pub fn list_bibtex_url(query: &Query, page: u32) -> String {
     let (q, sort) = (encode(query.q.trim()), encode(&query.sort));
     format!("{API}?q={q}&sort={sort}&size={PAGE}&page={page}&format=bibtex")
 }
 
-/// The papers `q` finds, at most `size`, with `fields`
 fn papers_url(q: &str, size: u32, fields: &str) -> String {
     format!("{API}?q={}&size={size}&fields={}", encode(q.trim()), encode(fields))
 }
 
-/// A paper, with all its pane shows: `/api/literature/N` ignores `fields`
+/// `/api/literature/N` ignores `fields`
 pub fn paper_url(recid: u64) -> String {
     papers_url(&format!("recid:{recid}"), 1, PAPER_FIELDS)
 }
 
-/// The papers an identifier finds, as `query` reads it, with all their details: two at most, to
-/// tell one from many
+/// Two at most, to tell one from many
 pub fn find(id: &str) -> Result<Vec<Record>, String> {
     Ok(parse(&get(&papers_url(&query(id), 2, PAPER_FIELDS))?)?.1)
 }
 
-/// The same, with only their recids: for a paper's lists
+/// Only the recids: for a paper's lists
 pub fn lookup(id: &str) -> Result<Vec<Record>, String> {
     Ok(parse(&get(&papers_url(&query(id), 2, "control_number"))?)?.1)
 }
@@ -120,43 +110,36 @@ pub fn pdf_url(arxiv: &str) -> String {
     format!("https://arxiv.org/pdf/{arxiv}")
 }
 
-/// The name of a paper's PDF, by its arXiv number: `hep-th/9711200` → `hep-th-9711200.pdf`
+/// `hep-th/9711200` → `hep-th-9711200.pdf`
 pub fn pdf_name(arxiv: &str) -> String {
     format!("{}.pdf", arxiv.replace('/', "-"))
 }
 
-/// A paper's PDF from arXiv, in at most 5 minutes: what does not start as a PDF is refused
 pub fn pdf(arxiv: &str) -> Result<Vec<u8>, String> {
     let data = get_bytes(&pdf_url(arxiv), 300)?;
     if data.starts_with(b"%PDF-") { Ok(data) } else { Err("arXiv gave no PDF".into()) }
 }
 
-/// Whether there is a page after `page`, of a list of `total`
 pub fn has_more(total: u64, page: u32) -> bool {
     u64::from(page) * u64::from(PAGE) < total.min(MAX_RESULTS)
 }
 
-/// The query's papers on a page, and how many it finds in all
 pub fn search(query: &Query, page: u32) -> Result<(u64, Vec<Record>), String> {
     parse(&get(&list_url(query, page))?)
 }
 
-/// A paper, with all its details
 pub fn paper(recid: u64) -> Result<Record, String> {
     parse(&get(&paper_url(recid))?)?.1.into_iter().next().ok_or_else(|| "INSPIRE does not have it".into())
 }
 
-/// A paper's BibTeX, as INSPIRE writes it
 pub fn bibtex(recid: u64) -> Result<String, String> {
     get(&bibtex_url(recid)).map(|b| b.trim().to_owned() + "\n")
 }
 
-/// A page of a list, as INSPIRE's BibTeX entries
 pub fn list_bibtex(query: &Query, page: u32) -> Result<Vec<String>, String> {
     Ok(bibtex_entries(&get(&list_bibtex_url(query, page))?))
 }
 
-/// INSPIRE's BibTeX, an entry each: each starts on a line that starts with `@`
 pub fn bibtex_entries(text: &str) -> Vec<String> {
     let mut entries: Vec<String> = Vec::new();
     for line in text.lines() {
@@ -180,11 +163,10 @@ struct Search {
 #[derive(Deserialize)]
 struct Hits {
     total: u64,
-    /// Each read alone, so that a hit INSPIRE gives oddly is left out alone
+    /// Read one by one, so that a hit INSPIRE gives oddly is left out alone
     hits: Vec<Value>,
 }
 
-/// A search's `hits.total`, and its records
 pub fn parse(text: &str) -> Result<(u64, Vec<Record>), String> {
     let search: Search = serde_json::from_str(text).map_err(|e| {
         eprintln!("INSPIRE's answer: {e}");
@@ -193,13 +175,10 @@ pub fn parse(text: &str) -> Result<(u64, Vec<Record>), String> {
     Ok((search.hits.total, search.hits.hits.iter().filter_map(Record::from_hit).collect()))
 }
 
-/// A response's text, in at most 30 seconds
 fn get(url: &str) -> Result<String, String> {
     String::from_utf8(get_bytes(url, 30)?).map_err(|_| "INSPIRE gave an answer Heplio cannot read".into())
 }
 
-/// A response, in at most `seconds`. Errors are short sentences naming the host, INSPIRE or arXiv;
-/// the details go to stderr
 fn get_bytes(url: &str, seconds: u64) -> Result<Vec<u8>, String> {
     static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
     let agent = AGENT.get_or_init(|| ureq::Agent::config_builder().user_agent(USER_AGENT).build().into());
@@ -218,7 +197,7 @@ fn get_bytes(url: &str, seconds: u64) -> Result<Vec<u8>, String> {
     }
 }
 
-/// Percent-encodes all but the unreserved characters, `+` too, which INSPIRE reads as a space
+/// `+` too, which INSPIRE reads as a space
 fn encode(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
@@ -325,7 +304,6 @@ enum Text {
     Number(serde_json::Number),
 }
 
-/// The text of a field, if it is not blank
 fn text(field: &Option<Text>) -> Option<String> {
     match field.as_ref()? {
         Text::String(s) => Some(s.trim().to_owned()).filter(|s| !s.is_empty()),
@@ -333,8 +311,7 @@ fn text(field: &Option<Text>) -> Option<String> {
     }
 }
 
-/// The journal, as `Title Volume (Year) Page`, with `(material)` after it unless that is
-/// `publication`
+/// `Title Volume (Year) Page`, then `(material)` unless that is `publication`
 fn journal(p: &Publication) -> Option<String> {
     let title = text(&p.journal_title)?;
     let parts = [
@@ -355,7 +332,6 @@ pub struct Author {
 }
 
 impl Author {
-    /// The author's papers: by the author's INSPIRE BAI, else by the name
     pub fn query(&self) -> String {
         match &self.bai {
             Some(bai) => format!("a {bai}"),
@@ -364,11 +340,11 @@ impl Author {
     }
 }
 
-/// A paper as a search gives it. A list's has only its first author, and no details
+/// A list's record has only its first author, and no details
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Record {
     pub recid: u64,
-    /// As INSPIRE has it, with its TeX
+    /// With its TeX
     pub title: String,
     pub authors: Vec<Author>,
     pub author_count: usize,
@@ -382,13 +358,12 @@ pub struct Record {
     pub texkey: Option<String>,
     pub citations: Option<u64>,
     pub citations_without_self: Option<u64>,
-    /// The journals it is in, the publication first
+    /// The publication first
     pub journals: Vec<String>,
     pub pages: Option<u64>,
-    /// The references that are INSPIRE's records; none without `references`
+    /// Only those that are INSPIRE's records; None without `references`
     pub references: Option<usize>,
     pub document_types: Vec<String>,
-    /// INSPIRE's own keywords
     pub keywords: Vec<String>,
     pub report_numbers: Vec<String>,
 }
@@ -439,7 +414,7 @@ impl Record {
         })
     }
 
-    /// `ATLAS Collaboration`, or the first author's short name, with ` et al.` if there are more
+    /// `ATLAS Collaboration`, or `J.M. Maldacena et al.`
     pub fn byline(&self) -> String {
         if let Some(c) = self.collaborations.first() {
             return if c.ends_with("Collaboration") { c.clone() } else { format!("{c} Collaboration") };
@@ -448,7 +423,6 @@ impl Record {
         if self.author_count > 1 { format!("{first} et al.") } else { first }
     }
 
-    /// The paper on INSPIRE's site
     pub fn url(&self) -> String {
         format!("https://inspirehep.net/literature/{}", self.recid)
     }
@@ -457,7 +431,6 @@ impl Record {
         Some(format!("https://arxiv.org/abs/{}", self.arxiv.as_ref()?))
     }
 
-    /// The papers it cites, and that cite it, as INSPIRE's queries
     pub fn references_query(&self) -> String {
         format!("citedby:recid:{}", self.recid)
     }
@@ -467,8 +440,7 @@ impl Record {
     }
 }
 
-/// `Maldacena, Juan Martin` → `J.M. Maldacena`; `He, Zhi-Guo` → `Z.-G. He`. A name without a
-/// comma is kept as it is
+/// `Maldacena, Juan Martin` → `J.M. Maldacena`; `He, Zhi-Guo` → `Z.-G. He`
 pub fn short_name(full: &str) -> String {
     let Some((last, given)) = full.split_once(',') else { return full.trim().to_owned() };
     let initial = |word: &str| {
@@ -495,9 +467,7 @@ pub fn count(n: u64) -> String {
 
 // MARK: - Plain text
 
-/// TeX, with some HTML, as plain Unicode text: `$H\to\gamma\gamma$` → `H→γγ`. The TeX is techxt's.
-/// INSPIRE's text is not quite TeX: the HTML is undone first, and a bare `%`, `&`, or `#`, which TeX
-/// would read as a comment, a column, or a parameter, and an odd `$`, are escaped
+/// `$H\to\gamma\gamma$` → `H→γγ`. A bare `%`, `&`, `#`, or odd `$` is escaped: INSPIRE's is not quite TeX
 pub fn plain(text: &str) -> String {
     static TEX: std::sync::LazyLock<techxt::Converter> = std::sync::LazyLock::new(|| {
         use techxt::convert::{FontStyle, MathMode};
@@ -520,8 +490,7 @@ pub fn plain(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// HTML's tags as TeX: `<sup>` a superscript, `<sub>` and `<inf>` a subscript, others a space. A
-/// `<` that starts no tag is kept
+/// `<sup>` → `$^{`, `<sub>` and `<inf>` → `$_{`, other tags a space
 fn untag(text: &str) -> String {
     let mut tex = String::new();
     let mut rest = text;

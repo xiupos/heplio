@@ -1,20 +1,17 @@
-//! Previews by GNOME's previewer, Sushi, as Files shows them with the space bar: over the window,
-//! its arrow keys moving through the list. Without it, the file opens in its app
+//! Sushi, GNOME's previewer, as Files uses it with the space bar
 
 use gtk::{gio, glib, prelude::*};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
-/// The previewer, and the handle of the window it was last asked to show over
+/// `parent` is the handle of the window it last showed over
 pub struct Previewer {
     proxy: gio::DBusProxy,
     parent: Arc<Mutex<String>>,
 }
 
-/// The previewer, which D-Bus starts when first asked. `step` takes its arrow keys: -1 for up or
-/// left, 1 for down or right; only while it shows over this window, as it sends them to every
-/// program, Files too
+/// `step` gets its arrow keys, only while it shows over this window: it sends them to every program
 pub fn previewer(step: impl Fn(i32) + Send + Sync + 'static) -> Option<Previewer> {
     let flags = gio::DBusProxyFlags::DO_NOT_AUTO_START_AT_CONSTRUCTION;
     let (name, path) = ("org.gnome.NautilusPreviewer", "/org/gnome/NautilusPreviewer");
@@ -45,7 +42,7 @@ pub fn previewer(step: impl Fn(i32) + Send + Sync + 'static) -> Option<Previewer
     Some(Previewer { proxy, parent })
 }
 
-/// Shows a file over the window; hides it instead if `toggle` and it is shown
+/// `toggle` hides it instead if it is shown
 pub fn show(previewer: &Previewer, window: &gtk::Window, file: &Path, toggle: bool) {
     let (proxy, parent) = (previewer.proxy.clone(), previewer.parent.clone());
     let (w, file) = (window.clone(), file.to_owned());
@@ -62,7 +59,7 @@ pub fn show(previewer: &Previewer, window: &gtk::Window, file: &Path, toggle: bo
     });
 }
 
-/// The window's handle for another program, `x11:<XID>` or `wayland:<handle>`, or else none
+/// `x11:<XID>` or `wayland:<handle>`, else empty
 fn handle(window: &gtk::Window, then: impl Fn(&str) + 'static) {
     let surface = window.surface();
     if let Some(x11) = surface.as_ref().and_then(|s| s.downcast_ref::<gdk_x11::X11Surface>()) {

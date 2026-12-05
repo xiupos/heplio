@@ -1,21 +1,19 @@
-// One paper, as INSPIRE has it: its title, authors, abstract, details, and the lists it opens, its
-// citations, references, and each author's papers. Its key is what the user copies, to add it to
-// a library
+// Its key is what the user copies, to add the paper to a library
 
 import SwiftUI
 
-/// Authors shown before the link to the rest on INSPIRE
+/// Before the link to the rest on INSPIRE
 private let shownAuthors = 10
 
 struct PaperPage: View {
     @Environment(Store.self) private var store
-    /// The list's record: only its first author, and no details, until the whole one is in
+    /// The list's record, until the whole one is in
     let start: Record
     @State private var full: Record?
     @State private var loading = true
     /// Asked for again by the menu
     @State private var attempt = 0
-    /// What was copied last: shown on its button
+    /// Shown on its button
     @State private var copied: String?
 
     private var paper: Record { full ?? start }
@@ -43,7 +41,7 @@ struct PaperPage: View {
             Section("Details") {
                 ForEach(details(r)) { row($0) }
             }
-            // Only once the whole record is in: the list's has only the first author
+            // The list's record has only the first author
             let authors = full == nil ? [] : authorRows(r)
             if !authors.isEmpty {
                 Section("Authors") {
@@ -51,8 +49,8 @@ struct PaperPage: View {
                 }
             }
         }
-        // Made again, not changed, when the whole record is in: changed, with rows added in every
-        // section at once, the list drew some rows in the wrong places, and left one empty
+        // Made again when the whole record is in: changed in place, the list drew some rows in the wrong
+        // places and left one empty
         .id(full == nil)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -76,7 +74,6 @@ struct PaperPage: View {
         }
     }
 
-    /// The title, the names, its date, journal, and arXiv number, and what can be done with it
     private var heading: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(plain(paper.title))
@@ -85,7 +82,6 @@ struct PaperPage: View {
             Text(names)
             Text([paper.date, paper.journals.first, paper.arxiv].compactMap { $0 }.joined(separator: " · "))
                 .foregroundStyle(.secondary)
-            // On one line where they fit, else on two
             ViewThatFits {
                 HStack {
                     copyButtons
@@ -105,7 +101,6 @@ struct PaperPage: View {
         .padding(.vertical)
     }
 
-    /// What the page does besides its buttons
     private var more: some View {
         Menu {
             Button("Get Again from INSPIRE", systemImage: "arrow.clockwise") {
@@ -160,7 +155,6 @@ struct PaperPage: View {
             .buttonStyle(.bordered)
     }
 
-    /// Ten short names, then how many more, after a collaboration's byline
     private var names: String {
         let names = paper.authors.prefix(shownAuthors).map { shortName($0.fullName) }
         let more = paper.authorCount - names.count
@@ -168,8 +162,8 @@ struct PaperPage: View {
         return paper.collaborations.isEmpty ? line : "\(paper.byline) · \(line)"
     }
 
-    /// A row of the details or the authors: one kind of row, from data, each there, as a section of
-    /// rows made by `if`s and several `ForEach`es was drawn with rows missing and one left empty
+    /// One kind of row, from data: rows made by `if`s and several `ForEach`es were drawn missing, and
+    /// one left empty
     private struct Row: Identifiable {
         let id: String
         let title: String
@@ -179,7 +173,6 @@ struct PaperPage: View {
         var link: URL?
     }
 
-    /// Its citations and references
     private func listRows(_ r: Record) -> [Row] {
         var rows: [Row] = []
         if let n = r.citations {
@@ -214,7 +207,6 @@ struct PaperPage: View {
         return rows
     }
 
-    /// Each collaboration, the first authors, then how many more on INSPIRE
     private func authorRows(_ r: Record) -> [Row] {
         var rows = r.collaborations.enumerated().map { i, c in
             Row(id: "c\(i)", title: c, value: "Collaboration", query: "cn \"\(c)\"")

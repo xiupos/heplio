@@ -1,4 +1,4 @@
-//! The examples of `spec/cases.json`, which every Heplio program runs
+//! Runs the examples of `spec/cases.json`
 
 use heplio::{Query, Record};
 use serde_json::{Value, json};

@@ -1,5 +1,4 @@
-//! `heplio-gtk`: INSPIRE-HEP's search for GNOME, in three panes as GNOME's mail apps have them: the
-//! places (INSPIRE, and the saved queries), the query's papers, and the paper chosen
+//! INSPIRE-HEP's search for GNOME, in three panes as GNOME's mail apps have them
 
 mod paper;
 mod preview;
@@ -24,21 +23,18 @@ relm4::new_stateless_action!(TipsAction, WindowActions, "tips");
 relm4::new_stateless_action!(AboutAction, WindowActions, "about");
 relm4::new_stateless_action!(QuitAction, WindowActions, "quit");
 
-/// Opens a link in the browser
 pub fn open_uri(uri: &str, parent: &impl IsA<gtk::Widget>) {
     let window = parent.root().and_downcast::<gtk::Window>();
     gtk::UriLauncher::new(uri).launch(window.as_ref(), gio::Cancellable::NONE, |_| {});
 }
 
-/// Opens a file in the app the user has for it
 pub fn open_file(path: &Path, parent: &impl IsA<gtk::Widget>) {
     let window = parent.root().and_downcast::<gtk::Window>();
     let launcher = gtk::FileLauncher::new(Some(&gio::File::for_path(path)));
     launcher.launch(window.as_ref(), gio::Cancellable::NONE, |_| {});
 }
 
-/// A menu that opens at the pointer on a right click, or on a long press with a finger. Kept by
-/// `widget`, which drops it with its children
+/// `widget` drops it with its children
 fn context_menu(widget: &impl IsA<gtk::Widget>) -> gtk::PopoverMenu {
     let menu = gtk::PopoverMenu::from_model(None::<&gio::MenuModel>);
     menu.set_parent(widget);
@@ -65,7 +61,7 @@ fn context_menu(widget: &impl IsA<gtk::Widget>) -> gtk::PopoverMenu {
     menu
 }
 
-/// A menu's sections of items, each a label, an action, and the action's text
+/// Each item is a label, an action, and its target
 fn menu(sections: &[&[(&str, &str, &str)]]) -> gio::Menu {
     let menu = gio::Menu::new();
     for items in sections.iter().filter(|s| !s.is_empty()) {
@@ -80,10 +76,8 @@ fn menu(sections: &[&[(&str, &str, &str)]]) -> gio::Menu {
     menu
 }
 
-/// What a row of the list, or the paper pane, does with a paper
 #[derive(Debug, Clone, Copy)]
 pub enum RowAction {
-    /// Puts it in the pane, and shows its PDF over the window, or hides that
     Preview,
     CopyKey,
     CopyBibtex,
@@ -95,7 +89,7 @@ fn sort_name(sort: &str) -> &str {
     heplio::SORTS.iter().find(|(s, _)| *s == sort).map_or(sort, |(_, name)| name)
 }
 
-/// A place of the sidebar: INSPIRE, or a saved query, by its index
+/// INSPIRE when `saved` is None
 struct PlaceRow {
     saved: Option<(usize, Query)>,
 }
@@ -110,7 +104,7 @@ impl FactoryComponent for PlaceRow {
 
     view! {
         gtk::ListBoxRow {
-            // The kind of row, for the sidebar's heading
+            // For the sidebar's heading
             set_widget_name: if self.saved.is_some() { "saved" } else { "inspire" },
             set_tooltip_text: self.saved.as_ref().map(|(_, q)| format!("{}\n{}", q.q, sort_name(&q.sort))).as_deref(),
             #[name = "inner"]
@@ -151,7 +145,6 @@ impl FactoryComponent for PlaceRow {
     }
 }
 
-/// A paper of the list, with what its row shows, made once
 struct PaperItem {
     record: Record,
     title: String,
@@ -244,7 +237,6 @@ impl RelmListItem for PaperItem {
         let key: &[_] =
             if self.record.texkey.is_some() { &[("Copy Key", "win.paper-copy-key", r)] } else { &[] };
         let copy: Vec<_> = key.iter().copied().chain([("Copy BibTeX", "win.paper-copy-bibtex", r)]).collect();
-        // The PDF first, then copying, then the links
         let arxiv = self.record.arxiv.is_some();
         let pdf: &[_] = if arxiv { &[("Preview PDF", "win.paper-preview", r)] } else { &[] };
         let open: Vec<_> = [("Open on INSPIRE", "win.paper-inspire", r)]
@@ -255,10 +247,8 @@ impl RelmListItem for PaperItem {
     }
 }
 
-/// What the list shows
 #[derive(Debug, Clone, PartialEq)]
 enum State {
-    /// Nothing searched yet
     Start,
     Loading,
     Failed(String),
@@ -273,49 +263,38 @@ struct App {
     settings: gio::Settings,
     saved: Vec<Query>,
     places: FactoryVecDeque<PlaceRow>,
-    /// The query of the list, and what it shows
     query: Option<Query>,
     state: State,
-    /// Whether the next page is being loaded
+    /// The next page is loading
     more: bool,
-    /// Each search is numbered, so that an answer to one replaced by another is dropped
+    /// Numbered, so that the answer to a search replaced by another is dropped
     search: u32,
     list: TypedListView<PaperItem, gtk::SingleSelection>,
     paper: Option<Controller<PaperPane>>,
     previewer: Option<preview::Previewer>,
-    /// The PDFs downloaded to preview, of this session: the folder is emptied at startup
     pdfs: PathBuf,
-    /// The paper whose PDF is being downloaded to show, unless another was asked for since
+    /// Unless another was asked for since
     wanted: Option<u64>,
 }
 
 #[derive(Debug)]
 enum Msg {
-    /// The field's text
     Search(String),
-    /// A query to show: a paper's citations, references, or author's papers, or a saved query
     Show(Query),
-    /// The order in the settings changed
     Sort,
-    /// The saved queries in the settings changed
     Saved,
-    /// Saves the query shown, or removes it if it is saved
     ToggleSaved,
     RemoveSaved(usize),
-    /// The next page, at the end of the list
     More,
     Retry,
-    /// A row of the sidebar: INSPIRE, then the saved queries
+    /// INSPIRE, then the saved queries
     Place(usize),
-    /// A row of the list, by its place
     Open(u32),
-    /// What to do with a paper of the list, by its recid, or the pane's
+    /// By recid
     Row(RowAction, String),
     PaneRow(RowAction, Box<Record>),
-    /// Copies the key of the paper in the pane
     CopyKey,
-    /// Opens the paper before or after the one shown (-1, 1: the previewer's arrow keys), and
-    /// previews it
+    /// -1 or 1, from the previewer's arrow keys
     Step(i32),
     FocusSearch,
     Tips,
@@ -325,15 +304,13 @@ enum Msg {
 
 #[derive(Debug)]
 enum Cmd {
-    /// A page of a search, by the search's number
+    /// The search's number, the page
     Page(u32, u32, Result<(u64, Vec<Record>), String>),
     Bibtex(Result<String, String>),
-    /// A paper's PDF, by its recid, and where to keep it
     Pdf(u64, PathBuf, Result<Vec<u8>, String>),
 }
 
 impl App {
-    /// The list's page: what to search, loading, failed, no results, or the list
     fn page(&self) -> &'static str {
         match &self.state {
             State::Start => "start",
@@ -363,12 +340,10 @@ impl App {
         self.query.as_ref().is_some_and(|q| self.saved.contains(q))
     }
 
-    /// Searches INSPIRE for the query, from its first page, and shows it in the field, the sort,
-    /// and the sidebar
     fn start(&mut self, widgets: &AppWidgets, sender: &ComponentSender<Self>, query: Query) {
         widgets.field.set_text(&query.q);
         self.query = Some(query.clone());
-        // The sort is the query's; its change then searches nothing more, as it is the same
+        // The sort follows the query; its change then searches nothing, as it is the same
         self.settings.set_string("sort", &query.sort).ok();
         self.select_place(widgets);
         self.search += 1;
@@ -379,7 +354,6 @@ impl App {
         sender.spawn_oneshot_command(move || Cmd::Page(search, 1, heplio::search(&query, 1)));
     }
 
-    /// Selects the saved query shown, or else INSPIRE
     fn select_place(&self, widgets: &AppWidgets) {
         let saved = self.query.as_ref().and_then(|q| self.saved.iter().position(|s| s == q));
         let row = widgets.places.row_at_index(saved.map_or(0, |i| i as i32 + 1));
@@ -433,13 +407,11 @@ impl App {
         }
     }
 
-    /// Where a paper is in the list
     fn position(&self, recid: u64) -> Option<u32> {
         (0..self.list.len()).find(|&i| self.list.get(i).is_some_and(|p| p.borrow().record.recid == recid))
     }
 
-    /// Shows the list's paper in the pane, unless it shows it already, and selects it, staying
-    /// where the window is: for previews
+    /// Staying where the window is: for previews
     fn put(&mut self, widgets: &AppWidgets, sender: &ComponentSender<Self>, position: u32) {
         let Some(record) = self.list.get(position).map(|p| p.borrow().record.clone()) else { return };
         if self.paper.as_ref().is_none_or(|p| p.model().record.recid != record.recid) {
@@ -448,8 +420,7 @@ impl App {
                 paper::Output::Row(action, record) => Msg::PaneRow(action, record),
                 paper::Output::Show(query) => Msg::Show(query),
             });
-            // The focus in the pane gone is not left to the new one, whose selectable labels would
-            // take it, all selected
+            // Unfocus the old pane, or the new one's selectable labels take the focus, all selected
             let root = widgets.paper_page.root();
             if root.as_ref().and_then(|r| r.focus()).is_some_and(|f| f.is_ancestor(&widgets.paper_page)) {
                 root.iter().for_each(|r| r.set_focus(None::<&gtk::Widget>));
@@ -460,8 +431,6 @@ impl App {
         self.list.selection_model.set_selected(position);
     }
 
-    /// Shows a paper's PDF over the window once it is downloaded, or hides it if `toggle` and it is
-    /// shown. Without the previewer, the PDF opens in the browser
     fn preview(
         &mut self,
         widgets: &AppWidgets,
@@ -506,7 +475,6 @@ fn placeholder() -> adw::ToolbarView {
     view
 }
 
-/// The orders, as choices of `win.sort`
 fn sort_menu() -> gio::Menu {
     let menu = gio::Menu::new();
     for (sort, label) in heplio::SORTS {
@@ -557,7 +525,6 @@ impl Component for App {
                                 #[local_ref]
                                 places -> gtk::ListBox {
                                     add_css_class: "navigation-sidebar",
-                                    // A heading over the first saved query
                                     set_header_func: |row, before| {
                                         let first = row.widget_name() == "saved"
                                             && before.is_none_or(|b| b.widget_name() != "saved");
@@ -627,7 +594,6 @@ impl Component for App {
                                                     connect_activate[sender] => move |_, position| sender.input(Msg::Open(position)),
                                                 },
                                             },
-                                            // The next page, being loaded
                                             add_overlay = &adw::Spinner {
                                                 set_halign: gtk::Align::Center,
                                                 set_valign: gtk::Align::End,
@@ -743,7 +709,6 @@ impl Component for App {
             }
         });
         model.list.view.add_controller(space);
-        // The window's size, as it was last
         for (key, property) in [
             ("window-width", "default-width"),
             ("window-height", "default-height"),
@@ -752,8 +717,7 @@ impl Component for App {
             model.settings.bind(key, &root, property).build();
         }
 
-        // The paper goes over the list in a smaller window, and the list over the places in a
-        // narrow one; the header bars' back buttons then walk back
+        // Narrower windows collapse the panes; the back buttons walk back
         let breakpoint = |width: &str, collapsed: &[&adw::NavigationSplitView]| {
             let b = adw::Breakpoint::new(adw::BreakpointCondition::parse(width).unwrap());
             collapsed.iter().for_each(|v| b.add_setter(*v, "collapsed", Some(&true.to_value())));
@@ -773,7 +737,6 @@ impl Component for App {
         actions.add_action(RelmAction::<TipsAction>::new_stateless(action(|| Msg::Tips)));
         actions.add_action(RelmAction::<AboutAction>::new_stateless(action(|| Msg::About)));
         actions.add_action(RelmAction::<QuitAction>::new_stateless(|_| relm4::main_application().quit()));
-        // The order is the setting's own action, a choice of its values
         let group = actions.into_action_group();
         group.add_action(&model.settings.create_action("sort"));
         // The rows' menus: their paper's recid, or their saved query's index
@@ -949,7 +912,7 @@ impl Component for App {
                 self.more = false;
             }
             Cmd::Page(_, 1, Err(e)) => self.state = State::Failed(e),
-            // A list that fails to load more keeps what it has; reaching its end again tries again
+            // Reaching the end again tries again
             Cmd::Page(_, _, Err(e)) => {
                 self.more = false;
                 toast(&widgets.toasts, &e);

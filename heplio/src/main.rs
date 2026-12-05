@@ -1,6 +1,4 @@
-//! `heplio`: INSPIRE-HEP's search in a terminal, as the app has it: a query's papers, one paper, a
-//! paper's references and citations, and the saved queries. What it prints can go on to another
-//! program: keys, one a line, or BibTeX
+//! INSPIRE-HEP's search in a terminal, as the app has it
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use heplio::{Query, Record, settings};
@@ -110,7 +108,6 @@ struct One {
     bibtex: bool,
 }
 
-/// Bold and dim, on a terminal that has nothing against them
 struct Style {
     on: bool,
     width: usize,
@@ -136,8 +133,6 @@ impl Style {
     }
 }
 
-/// Text as lines of at most `width`, at most `lines` of them, the last ending with `…` if more
-/// was left out
 fn wrap(text: &str, width: usize, lines: usize) -> Vec<String> {
     let mut out: Vec<String> = vec![String::new()];
     for word in text.split_whitespace() {
@@ -162,7 +157,6 @@ fn citations(r: &Record) -> Option<String> {
     r.citations.map(|n| if n == 1 { "1 citation".into() } else { format!("{} citations", heplio::count(n)) })
 }
 
-/// A paper of a list: its title, byline, date, citations, and key, and the start of its abstract
 fn print_row(i: usize, r: &Record, style: &Style) {
     let width = style.width - 5;
     for (j, line) in wrap(&heplio::plain(&r.title), width, usize::MAX).iter().enumerate() {
@@ -179,8 +173,6 @@ fn print_row(i: usize, r: &Record, style: &Style) {
     println!();
 }
 
-/// Gives the papers of each page to `each`, until `limit`, the list's end, or INSPIRE's last
-/// result; how many it gave
 fn pages<T>(
     limit: u32,
     mut page: impl FnMut(u32) -> Result<Vec<T>, String>,
@@ -205,7 +197,7 @@ fn pages<T>(
     Ok(given)
 }
 
-/// Prints a query's papers as `list` asks; whether there were any
+/// Whether it found any
 fn list(query: &Query, list: &List) -> Result<bool, String> {
     let out = &list.out;
     if out.count {
@@ -254,7 +246,6 @@ fn list(query: &Query, list: &List) -> Result<bool, String> {
     Ok(n > 0)
 }
 
-/// One paper, as the app's pane shows it
 fn show(r: &Record) {
     let style = Style::new();
     let width = style.width;
@@ -303,7 +294,7 @@ fn show(r: &Record) {
     }
 }
 
-/// The one paper found, or else why not
+/// Else says why not
 fn one(mut found: Vec<Record>, id: &str) -> Option<Record> {
     match found.len() {
         1 => return found.pop(),

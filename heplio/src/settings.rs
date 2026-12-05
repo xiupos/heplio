@@ -1,13 +1,12 @@
-//! The settings both programs read, GSettings's `net.xiupos.Heplio`: the saved queries, which the
-//! app writes, and the sort, and the window's size, which are the app's own
+//! The saved queries are shared with the command; the rest is the app's
 
 use crate::Query;
 use gio::prelude::*;
 
 pub const ID: &str = "net.xiupos.Heplio";
 
-/// The settings, by the schema `build.rs` compiles, which has this build's keys, while it is there;
-/// else by the installed one. None without either, which GLib would make a crash
+/// The schema `build.rs` compiles comes first, as it has this build's keys. None without a schema,
+/// where GLib would crash
 pub fn open() -> Option<gio::Settings> {
     let installed = gio::SettingsSchemaSource::default();
     let built = gio::SettingsSchemaSource::from_directory(env!("SCHEMA_DIR"), installed.as_ref(), false).ok();

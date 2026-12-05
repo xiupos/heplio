@@ -1,5 +1,4 @@
-// The app: the list's state (`Store`), the saved queries, the places, the list and its pages,
-// copying, and PDFs in Quick Look
+// The store, and the views but a paper's page
 
 import PDFKit
 import QuickLook
@@ -20,7 +19,7 @@ struct HeplioApp: App {
 
 // MARK: - The store
 
-/// A paper of the list, with what its row shows, made once, off the main thread
+/// Made once, off the main thread
 struct Paper: Identifiable, Hashable, Sendable {
     let record: Record
     let title: String
@@ -39,26 +38,21 @@ struct Paper: Identifiable, Hashable, Sendable {
     }
 }
 
-/// A place of the sidebar
 enum Place: Hashable {
     case inspire
     case saved(Query)
 }
 
-/// What the list shows
 enum ListState: Equatable {
-    /// Nothing searched yet
     case start
     case loading
     case failed(String)
-    /// The pages loaded, of how many papers in all
     case shown(total: Int, pages: Int)
 }
 
 @MainActor
 @Observable
 final class Store {
-    /// The PDFs downloaded to read, of this launch: emptied at the next
     static let pdfs = FileManager.default.temporaryDirectory.appendingPathComponent("PDFs")
 
     var saved: [Query] {
@@ -68,34 +62,29 @@ final class Store {
             if let query { follow(query) }
         }
     }
-    /// The order of a search: the query shown's
     private(set) var sort: String {
         didSet { UserDefaults.standard.set(sort, forKey: "sort") }
     }
-    /// The sidebar's selection: the saved query shown, else INSPIRE. Setting it does nothing more:
-    /// what the user chooses goes through `choose`
+    /// Setting it does nothing more: the user's choice goes through `choose`
     private(set) var place: Place? = .inspire
     private(set) var query: Query?
     private(set) var papers: [Paper] = []
     private(set) var state = ListState.start
-    /// Whether the next page is being loaded
+    /// The next page is loading
     private(set) var loadingMore = false
-    /// Each search is numbered, so that an answer to one replaced by another is dropped
+    /// Numbered, so that the answer to a search replaced by another is dropped
     private var searchNumber = 0
-    /// The list's selection, and the paper on the page, which stays when the list changes
+    /// `paper` stays when the list changes
     var selection: Int? {
         didSet {
             if let paper = papers.first(where: { $0.id == selection }) { self.paper = paper.record }
         }
     }
     private(set) var paper: Record?
-    /// The column shown where only one fits, as on an iPhone
+    /// Where only one fits, as on an iPhone
     var column = NavigationSplitViewColumn.sidebar
-    /// The paper whose PDF Quick Look shows first, and the papers a swipe goes through: the list's
-    /// with an arXiv number, or that one alone
     var reading: Int?
     private(set) var readingItems: [Record] = []
-    /// The paper whose PDF is being downloaded to show
     private(set) var downloading: Int?
     var problem: String?
 
@@ -108,8 +97,6 @@ final class Store {
 
     var isSaved: Bool { query.map(saved.contains) ?? false }
 
-    /// A place the user chose: a saved query is shown; INSPIRE leaves the search shown, unless that
-    /// is a saved query
     func choose(_ chosen: Place?) {
         place = chosen
         switch chosen {
@@ -119,7 +106,7 @@ final class Store {
         }
     }
 
-    /// The place of the query shown, set only when it changes
+    /// Set only when it changes
     private func follow(_ query: Query) {
         let new = saved.contains(query) ? Place.saved(query) : .inspire
         if place != new { place = new }
@@ -127,13 +114,11 @@ final class Store {
 
     // MARK: Searching
 
-    /// What was typed into the search field, in the sort chosen
     func search(_ typed: String) {
         let q = inspireQuery(typed)
         if !q.isEmpty { show(Query(q: q, sort: sort)) }
     }
 
-    /// Searches INSPIRE for the query, from its first page
     func show(_ query: Query) {
         self.query = query
         sort = query.sort
@@ -146,7 +131,6 @@ final class Store {
         Task { await load(query, page: 1, search: n) }
     }
 
-    /// A paper's citations, references, or author's papers, by date, in the list
     func open(_ q: String) {
         show(Query(q: q, sort: "mostrecent"))
         selection = nil
@@ -164,7 +148,6 @@ final class Store {
         if let query { show(query) }
     }
 
-    /// Another order searches the query shown again
     func setSort(_ new: String) {
         sort = new
         if let query, query.sort != new { show(Query(q: query.q, sort: new)) }
@@ -174,8 +157,7 @@ final class Store {
         if let query { saved = toggled(saved, query) }
     }
 
-    /// The next page, at the end of the list. One that fails says why, and the list keeps what it
-    /// has: reaching its end again tries again
+    /// One that fails keeps the list; reaching its end again tries again
     func more() {
         guard case .shown(let total, let pages) = state, let query, !loadingMore,
               hasMore(total: total, page: pages) else { return }
@@ -214,7 +196,6 @@ final class Store {
         }
     }
 
-    /// Shows the paper's PDF in Quick Look, downloaded first, unless another is asked for meanwhile
     func read(_ record: Record) {
         guard record.arxiv != nil else { return }
         downloading = record.recid
@@ -233,14 +214,12 @@ final class Store {
         }
     }
 
-    /// The paper's PDF, if it is downloaded
     func downloaded(_ record: Record) -> URL? {
         guard let arxiv = record.arxiv else { return nil }
         let file = Store.pdfs.appendingPathComponent(pdfName(arxiv))
         return FileManager.default.fileExists(atPath: file.path) ? file : nil
     }
 
-    /// The paper's PDF, downloaded from arXiv if it is not yet
     func download(_ record: Record) async throws -> URL {
         if let file = downloaded(record) { return file }
         guard let arxiv = record.arxiv else { throw Failure("It has no PDF on arXiv.") }
@@ -281,7 +260,6 @@ struct RootView: View {
     }
 }
 
-/// INSPIRE, then the saved queries
 private struct Places: View {
     @Environment(Store.self) private var store
     @State private var showingAbout = false
@@ -334,7 +312,6 @@ private struct Places: View {
     }
 }
 
-/// The query's papers, a page at a time
 private struct PaperList: View {
     @Environment(Store.self) private var store
     @State private var text = ""
@@ -346,7 +323,6 @@ private struct PaperList: View {
                 Section {
                     ForEach(store.papers) { paper in
                         Group {
-                            // With an arXiv number, its PDF's first page over the menu
                             if paper.record.arxiv != nil {
                                 PaperRow(paper: paper)
                                     .contextMenu { PaperMenu(record: paper.record) } preview: {
@@ -436,8 +412,7 @@ private struct PaperList: View {
     }
 }
 
-/// The BibTeX of the list's pages loaded, as a file to share, asked for of INSPIRE when shared:
-/// a page at a time, 350 ms apart, as INSPIRE allows about 15 requests in 5 seconds
+/// Asked for when shared, a page each 350 ms: INSPIRE allows about 15 requests in 5 seconds
 struct ListBib: Transferable {
     let query: Query
     let pages: Int
@@ -460,7 +435,6 @@ struct ListBib: Transferable {
     }
 }
 
-/// What a paper's long press, in the list, offers: the PDF first, then copying, then the links
 struct PaperMenu: View {
     @Environment(Store.self) private var store
     let record: Record
@@ -485,9 +459,7 @@ struct PaperMenu: View {
     }
 }
 
-/// A paper's PDF's first page, over its menu: downloaded when the
-/// menu shows it, and kept, so that Read then shows it at once. Its size is fixed, so that the
-/// preview does not jump when the page comes
+/// Kept, so that Read then shows it at once. Its size is fixed, so that the preview does not jump
 private struct FirstPage: View {
     let store: Store
     let record: Record
@@ -539,10 +511,8 @@ private struct PaperRow: View {
     }
 }
 
-/// Quick Look over the list's PDFs, from the paper read, so that a swipe goes on to the one before
-/// or after. It is presented from UIKit: `quickLookPreview` takes files only, and these are
-/// downloaded as they are shown. The one shown and its neighbours are downloaded; one shown before
-/// its PDF was in says so in its title, and is shown again once it is in
+/// Presented from UIKit: `quickLookPreview` takes files only, and these download as they are shown.
+/// One shown before its PDF is in says so in its title, and is shown again once it is in
 struct PDFReader: UIViewControllerRepresentable {
     let store: Store
     let reading: Int?
@@ -568,7 +538,6 @@ struct PDFReader: UIViewControllerRepresentable {
         Coordinator(store)
     }
 
-    /// An item whose PDF is not in: its title says why
     final class Waiting: NSObject, QLPreviewItem {
         let previewItemTitle: String?
         var previewItemURL: URL? { nil }
@@ -585,9 +554,9 @@ struct PDFReader: UIViewControllerRepresentable {
         var store: Store
         var items: [Record] = []
         private weak var controller: QLPreviewController?
-        /// The items shown waiting for their PDF, by index
+        /// By index
         private var waiting: Set<Int> = []
-        /// The downloads started, and those that failed, by recid
+        /// By recid
         private var started: Set<Int> = []
         private var failures: [Int: String] = [:]
         private var timer: Timer?
@@ -604,8 +573,7 @@ struct PDFReader: UIViewControllerRepresentable {
             }
         }
 
-        /// Quick Look tells no swipe: the item shown is looked at twice a second. Its neighbours
-        /// are downloaded, and it is shown again if it was waiting and its PDF, or why not, is in
+        /// Quick Look tells no swipe, so the item shown is looked at twice a second
         private func tick() {
             guard let controller else { return }
             let i = controller.currentPreviewItemIndex

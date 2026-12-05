@@ -1,6 +1,4 @@
-//! `PaperPane`: one paper, as INSPIRE has it: its title, authors, abstract, details, and the lists
-//! it opens, its citations, references, and each author's papers. Its key is what the user copies,
-//! to add it to a library
+//! Its key is what the user copies, to add the paper to a library
 
 use crate::{RowAction, open_uri};
 use adw::prelude::*;
@@ -8,20 +6,19 @@ use heplio::{Query, Record};
 use relm4::factory::{DynamicIndex, FactoryComponent, FactorySender, FactoryVecDeque};
 use relm4::prelude::*;
 
-/// Authors shown before the row that opens the rest on INSPIRE
+/// Before the row that opens the rest on INSPIRE
 const AUTHORS: usize = 10;
 
 fn boxed_list() -> gtk::ListBox {
     gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build()
 }
 
-/// A section's heading
 fn heading(title: &str) -> gtk::Label {
     gtk::Label::builder().label(title).xalign(0.0).css_classes(["heading"]).build()
 }
 
-/// A row of a list: a title and its value, which opens a list, a link, or nothing. A property's
-/// title is its name, small, over its value; an author's is the name, over the affiliations
+/// A property's title is its name, small, over its value; an author's is the name, over the
+/// affiliations
 struct InfoRow {
     title: String,
     value: String,
@@ -32,7 +29,7 @@ struct InfoRow {
 #[derive(Debug, Clone)]
 pub enum Opens {
     Nothing,
-    /// A query, sorted by date
+    /// Sorted by date
     Query(String),
     Uri(String),
 }
@@ -74,7 +71,7 @@ pub struct PaperPane {
     pub record: Record,
     title: String,
     abstract_: String,
-    /// Whether the whole record, with its details, is being loaded
+    /// The whole record is loading
     loading: bool,
     counts: FactoryVecDeque<InfoRow>,
     details: FactoryVecDeque<InfoRow>,
@@ -100,7 +97,6 @@ pub enum Cmd {
 }
 
 impl PaperPane {
-    /// The rows, from the record
     fn fill(&mut self) {
         let r = &self.record;
         self.title = heplio::plain(&r.title);
@@ -172,7 +168,6 @@ impl PaperPane {
         }
     }
 
-    /// The authors, as a line: the first 10, and how many more
     fn names(&self) -> String {
         let r = &self.record;
         let names: Vec<String> =

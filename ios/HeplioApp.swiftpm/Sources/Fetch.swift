@@ -1,12 +1,10 @@
-// INSPIRE-HEP's search, papers, and BibTeX, and PDFs from arXiv. What it asks and how it reads the
-// answers is Core's; this is only the network
+// Only the network: what to ask and how to read the answers is Core's
 
 import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
 
-/// A short sentence, shown as it is
 struct Failure: LocalizedError {
     let errorDescription: String?
 
@@ -16,14 +14,13 @@ struct Failure: LocalizedError {
 }
 
 enum Fetch {
-    /// The program and where to find it, as INSPIRE asks of its clients
+    /// As INSPIRE asks of its clients
     private static let userAgent: String = {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         return "Heplio/\(version) (iOS; https://github.com/xiupos/heplio)"
     }()
 
-    /// Without a cache: INSPIRE's, 30 seconds; arXiv's PDFs, 5 minutes. Either fails after 30
-    /// seconds without data, so that a stalled network says so
+    /// No cache. Either fails after 30 seconds without data, so that a stalled network says so
     private static let short = session(30)
     private static let long = session(300)
 
@@ -37,7 +34,6 @@ enum Fetch {
         return URLSession(configuration: config)
     }
 
-    /// A page of a query's papers, and how many it finds in all
     static func search(_ query: Query, page: Int) async throws -> (total: Int, records: [Record]) {
         guard let found = parseSearch(try await get(listURL(query, page: page))) else {
             throw Failure("INSPIRE gave an answer Heplio cannot read.")
@@ -45,7 +41,6 @@ enum Fetch {
         return found
     }
 
-    /// A paper, with all its details
     static func paper(_ recid: Int) async throws -> Record {
         guard let paper = parseSearch(try await get(paperURL(recid)))?.records.first else {
             throw Failure("INSPIRE does not have it.")
@@ -53,31 +48,26 @@ enum Fetch {
         return paper
     }
 
-    /// A paper's BibTeX, as INSPIRE writes it
     static func bibtex(_ recid: Int) async throws -> String {
         String(decoding: try await get(bibtexURL(recid)), as: UTF8.self).trimmed + "\n"
     }
 
-    /// A page of a query's papers as BibTeX, as INSPIRE writes it
     static func listBibtex(_ query: Query, page: Int) async throws -> String {
         String(decoding: try await get(listBibtexURL(query, page: page)), as: UTF8.self).trimmed
     }
 
-    /// A paper's PDF from arXiv: what does not start as a PDF is refused
     static func pdf(_ arxiv: String) async throws -> Data {
         let data = try await get(pdfURL(arxiv), session: long)
         guard data.starts(with: Data("%PDF-".utf8)) else { throw Failure("arXiv gave no PDF.") }
         return data
     }
 
-    /// Failures of a connection kept from before, which the network dropped meanwhile: the first
-    /// request on it fails, and the next, on a new one, does not
+    /// A connection the network dropped meanwhile fails the first request; the retry, on a new one, does not
     private static let dropped: Set<URLError.Code> = [.networkConnectionLost, .cannotConnectToHost,
                                                       .secureConnectionFailed]
 
-    /// A response. Errors are short sentences naming the host, INSPIRE or arXiv; the details go to
-    /// the console. A request whose task was cancelled, as a view's is when it goes, is a
-    /// `CancellationError`, which is no failure to show
+    /// Details go to the console. A view's task, cancelled when it goes, throws `CancellationError`: no
+    /// failure to show
     private static func get(_ url: URL, session: URLSession = short) async throws -> Data {
         let host = url.host?.contains("arxiv") == true ? "arXiv" : "INSPIRE"
         var answer: (Data, URLResponse)?

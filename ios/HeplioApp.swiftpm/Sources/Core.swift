@@ -1,7 +1,4 @@
-// Heplio's rules (spec/SPEC.md): queries and the links typed, INSPIRE's requests, the records
-// a search gives, short names, counts, plain text, and the saved queries. Foundation only, no
-// networking, so that it builds and is tested on Linux: the tests are at the end, and run
-// spec/cases.json, the examples every Heplio program runs
+// spec/SPEC.md, in Foundation only so that it is tested on Linux: the tests are at the end
 
 import Foundation
 
@@ -11,7 +8,6 @@ extension StringProtocol {
 
 // MARK: - Queries
 
-/// Papers a page of a list has
 let pageSize = 25
 /// INSPIRE gives no result past the 10,000th
 let maxResults = 10_000
@@ -24,27 +20,23 @@ let paperFields = "control_number,titles.title,authors.full_name,authors.ids,aut
     + "document_type,keywords,report_numbers.value"
 let searchTips = URL(string: "https://help.inspirehep.net/knowledge-base/inspire-paper-search/")!
 
-/// INSPIRE's orders, by their `sort` value, and their names
 let sorts = [("mostrecent", "Most Recent"), ("mostcited", "Most Cited"), ("bestmatch", "Best Match")]
 
 func sortName(_ sort: String) -> String {
     sorts.first { $0.0 == sort }?.1 ?? sort
 }
 
-/// What a list shows: INSPIRE's answer to `q`, in the order `sort`
 struct Query: Hashable, Codable, Sendable {
     var q: String
     var sort: String
 
-    /// The list on INSPIRE's site
     var url: URL { URL(string: "https://inspirehep.net/search?p=\(percentEncoded(q))&sort=\(percentEncoded(sort))")! }
 }
 
 /// The saved queries at first: the week's hep-th, cross-lists too
 let firstSaved = [Query(q: "arxiv_eprints.categories:hep-th and de > today - 7", sort: "mostrecent")]
 
-/// What is typed into the search, as INSPIRE's query: `recid:N` for an INSPIRE link, `arxiv:<id>`
-/// for an arXiv link, `doi:<doi>` for a doi.org link. Anything else as it is, trimmed
+/// An INSPIRE, arXiv or doi.org link as `recid:N`, `arxiv:<id>` or `doi:<doi>`
 func inspireQuery(_ typed: String) -> String {
     let typed = typed.trimmed
     func after(_ prefix: String) -> String? {
@@ -62,26 +54,25 @@ func inspireQuery(_ typed: String) -> String {
     return typed
 }
 
-/// Saves the query, at the end, or removes it, and every copy of it, if it is saved
+/// Removes every copy if it is saved
 func toggled(_ saved: [Query], _ query: Query) -> [Query] {
     saved.contains(query) ? saved.filter { $0 != query } : saved + [query]
 }
 
 // MARK: - Requests
 
-/// A page of a list, from 1
+/// Pages count from 1
 func listURL(_ query: Query, page: Int) -> URL {
     let (q, sort) = (percentEncoded(query.q.trimmed), percentEncoded(query.sort))
     return URL(string: "\(api)?q=\(q)&sort=\(sort)&size=\(pageSize)&page=\(page)&fields=\(percentEncoded(listFields))")!
 }
 
-/// A page of a list, as INSPIRE's BibTeX: heplio's command's
 func listBibtexURL(_ query: Query, page: Int) -> URL {
     let (q, sort) = (percentEncoded(query.q.trimmed), percentEncoded(query.sort))
     return URL(string: "\(api)?q=\(q)&sort=\(sort)&size=\(pageSize)&page=\(page)&format=bibtex")!
 }
 
-/// A paper, with all its page shows: `/api/literature/N` ignores `fields`
+/// `/api/literature/N` ignores `fields`
 func paperURL(_ recid: Int) -> URL {
     URL(string: "\(api)?q=\(percentEncoded("recid:\(recid)"))&size=1&fields=\(percentEncoded(paperFields))")!
 }
@@ -94,17 +85,15 @@ func pdfURL(_ arxiv: String) -> URL {
     URL(string: "https://arxiv.org/pdf/\(arxiv)")!
 }
 
-/// The name of a paper's PDF: `hep-th/9711200` → `hep-th-9711200.pdf`
+/// `hep-th/9711200` → `hep-th-9711200.pdf`
 func pdfName(_ arxiv: String) -> String {
     arxiv.replacingOccurrences(of: "/", with: "-") + ".pdf"
 }
 
-/// Whether there is a page after `page`, of a list of `total`
 func hasMore(total: Int, page: Int) -> Bool {
     page * pageSize < min(total, maxResults)
 }
 
-/// INSPIRE's BibTeX, an entry each: each starts on a line that starts with `@`
 func bibtexEntries(_ text: String) -> [String] {
     var entries: [String] = []
     for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
@@ -117,7 +106,7 @@ func bibtexEntries(_ text: String) -> [String] {
     return entries.map { $0.replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression) }
 }
 
-/// Percent-encodes all but the unreserved characters, `+` too, which INSPIRE reads as a space
+/// `+` too, which INSPIRE reads as a space
 func percentEncoded(_ s: String) -> String {
     s.utf8.map { b -> String in
         switch b {
@@ -138,11 +127,10 @@ struct Author: Hashable, Sendable {
     var bai: String?
     var affiliations: [String] = []
 
-    /// The author's papers: by the author's INSPIRE BAI, else by the name
     var query: String { bai.map { "a \($0)" } ?? "a \"\(fullName)\"" }
 }
 
-/// A paper as a search gives it. A list's has only its first author, and no details
+/// A list's record has only its first author, and no details
 struct Record: Hashable, Sendable {
     var recid: Int
     /// As INSPIRE has it, with its TeX
@@ -159,17 +147,16 @@ struct Record: Hashable, Sendable {
     var texkey: String?
     var citations: Int?
     var citationsWithoutSelf: Int?
-    /// The journals it is in, the publication first
+    /// The publication first
     var journals: [String] = []
     var pages: Int?
-    /// The references that are INSPIRE's records; none without `references`
+    /// Only those that are INSPIRE's records; nil without `references`
     var references: Int?
     var documentTypes: [String] = []
-    /// INSPIRE's own keywords
     var keywords: [String] = []
     var reportNumbers: [String] = []
 
-    /// A hit, `{"metadata": {…}}`; none without `control_number`
+    /// `{"metadata": {…}}`; nil without `control_number`
     init?(hit: Any) {
         guard let m = (hit as? [String: Any])?["metadata"] as? [String: Any],
               let recid = m["control_number"] as? Int else { return nil }
@@ -211,36 +198,33 @@ struct Record: Hashable, Sendable {
         reportNumbers = values("report_numbers")
     }
 
-    /// `ATLAS Collaboration`, or the first author's short name, with ` et al.` if there are more
+    /// `ATLAS Collaboration`, or `J.M. Maldacena et al.`
     var byline: String {
         if let c = collaborations.first { return c.hasSuffix("Collaboration") ? c : "\(c) Collaboration" }
         let first = authors.first.map { shortName($0.fullName) } ?? ""
         return authorCount > 1 ? "\(first) et al." : first
     }
 
-    /// The paper on INSPIRE's site
     var url: URL { URL(string: "https://inspirehep.net/literature/\(recid)")! }
     var arxivURL: URL? { arxiv.flatMap { URL(string: "https://arxiv.org/abs/\($0)") } }
-    /// The papers it cites, and that cite it, as INSPIRE's queries
     var referencesQuery: String { "citedby:recid:\(recid)" }
     var citationsQuery: String { "refersto:recid:\(recid)" }
 }
 
-/// A search's `hits.total`, and its records
 func parseSearch(_ data: Data) -> (total: Int, records: [Record])? {
     guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
           let hits = json["hits"] as? [String: Any], let total = hits["total"] as? Int else { return nil }
     return (total, (hits["hits"] as? [Any] ?? []).compactMap { Record(hit: $0) })
 }
 
-/// A field INSPIRE gives as a string or as a number, if it is not blank
+/// INSPIRE gives some fields as a string, some as a number; nil if blank
 private func text(_ value: Any?) -> String? {
     if let s = value as? String { return s.trimmed.isEmpty ? nil : s.trimmed }
     if let n = value as? Int { return String(n) }
     return nil
 }
 
-/// The journal, as `Title Volume (Year) Page`, with `(material)` after it unless that is `publication`
+/// `Title Volume (Year) Page`, then `(material)` unless that is `publication`
 private func journal(_ p: [String: Any]) -> String? {
     guard let title = text(p["journal_title"]) else { return nil }
     let material = (p["material"] as? String).flatMap { $0 == "publication" ? nil : "(\($0))" }
@@ -249,8 +233,7 @@ private func journal(_ p: [String: Any]) -> String? {
     return parts.compactMap { $0 }.joined(separator: " ")
 }
 
-/// `Maldacena, Juan Martin` → `J.M. Maldacena`; `He, Zhi-Guo` → `Z.-G. He`. A name without a comma
-/// is kept as it is
+/// `Maldacena, Juan Martin` → `J.M. Maldacena`; `He, Zhi-Guo` → `Z.-G. He`
 func shortName(_ full: String) -> String {
     guard let comma = full.firstIndex(of: ",") else { return full.trimmed }
     let last = full[..<comma].trimmed
@@ -278,16 +261,15 @@ func counted(_ n: Int, _ one: String) -> String {
 
 // MARK: - Plain text
 
-/// TeX, with some HTML, as plain text: `$H\to\gamma\gamma$` → `H→γγ`. INSPIRE's text is not quite
-/// TeX: its HTML is undone first; a bare `%`, `&`, or `#` is text, and an odd `$` a dollar
+/// `$H\to\gamma\gamma$` → `H→γγ`. A bare `%`, `&`, `#` is text, an odd `$` a dollar: INSPIRE's is not
+/// quite TeX
 func plain(_ text: String) -> String {
     var parser = TeX(entities(untagged(text)))
     let out = parser.convert(math: false, closing: nil)
     return out.precomposedStringWithCanonicalMapping.split(whereSeparator: \.isWhitespace).joined(separator: " ")
 }
 
-/// HTML's tags as TeX: `<sup>` a superscript, `<sub>` and `<inf>` a subscript, others a space. A
-/// `<` that starts no tag is kept
+/// `<sup>` → `$^{`, `<sub>` and `<inf>` → `$_{`, other tags a space
 private func untagged(_ text: String) -> String {
     var out = ""
     var rest = Substring(text)
@@ -313,7 +295,7 @@ private func untagged(_ text: String) -> String {
     return out + rest
 }
 
-/// HTML's entities as characters: `&lt;` → `<`, `&#233;` → `é`
+/// `&lt;` → `<`, `&#233;` → `é`
 private func entities(_ text: String) -> String {
     guard text.contains("&") else { return text }
     let named = ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " "]
@@ -338,12 +320,11 @@ private func entities(_ text: String) -> String {
     return out + rest
 }
 
-/// A small converter of TeX to text: commands become their symbols, scripts become Unicode
-/// superscripts and subscripts where there are some, and accents become combining marks
+/// Commands become symbols, scripts Unicode where it has them, accents combining marks
 private struct TeX {
     let s: [Character]
     var i = 0
-    /// The indices of the `$` that open or close math. An odd one is a dollar
+    /// The `$` that open or close math; an odd one is a dollar
     let toggles: Set<Int>
 
     init(_ text: String) {
@@ -354,7 +335,6 @@ private struct TeX {
         toggles = Set(dollars)
     }
 
-    /// Whether the character at `i` follows an odd number of backslashes
     private static func escaped(_ s: [Character], _ i: Int) -> Bool {
         var n = 0
         var j = i - 1
@@ -364,7 +344,7 @@ private struct TeX {
 
     var atEnd: Bool { i >= s.count }
 
-    /// Converts until `closing` (a `}`), or the end. A `$` toggles math
+    /// Until `closing`, a `}`, or the end
     mutating func convert(math startMath: Bool, closing: Character?) -> String {
         var math = startMath
         var out = ""
@@ -429,7 +409,6 @@ private struct TeX {
         while !atEnd && s[i].isWhitespace && s[i] != "\n" { i += 1 }
     }
 
-    /// One argument: a group, a command, or a character
     private mutating func argument(math: Bool) -> String {
         skipSpaces()
         guard !atEnd else { return "" }
@@ -447,14 +426,13 @@ private struct TeX {
         }
     }
 
-    /// Skips an optional argument in brackets
     private mutating func skipOptional() {
         skipSpaces()
         guard !atEnd, s[i] == "[", let end = s[i...].firstIndex(of: "]") else { return }
         i = end + 1
     }
 
-    /// The command at `i`, a backslash
+    /// `i` is at the backslash
     private mutating func command(math: Bool) -> String {
         i += 1
         guard !atEnd else { return "" }
@@ -520,8 +498,7 @@ private struct TeX {
         text.map { String($0) + mark }.joined()
     }
 
-    /// `x` as a superscript or subscript: in Unicode if every character has one, else after `^` or
-    /// `_`, in parentheses if it is longer than a character
+    /// In Unicode if every character has one, else after `^` or `_`, in parentheses if longer than one
     private func script(_ text: String, up: Bool) -> String {
         let text = text.trimmed
         if text.isEmpty { return "" }
@@ -549,7 +526,6 @@ private struct TeX {
         return t
     }()
 
-    /// Combining marks, by command
     static let accents: [String: String] = [
         "bar": "\u{305}", "overline": "\u{305}", "tilde": "\u{303}", "widetilde": "\u{303}", "hat": "\u{302}",
         "widehat": "\u{302}", "vec": "\u{20D7}", "dot": "\u{307}", "ddot": "\u{308}", "check": "\u{30C}",
@@ -619,7 +595,7 @@ private struct TeX {
 
 // Linux only: the app never builds this. Run with
 //   swiftc -parse-as-library ios/HeplioApp.swiftpm/Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test
-// It runs spec/cases.json at the top of the repository, or the file whose path it is given
+// It runs spec/cases.json, or the file given
 #if os(Linux)
 @main
 enum Tests {
@@ -704,7 +680,6 @@ enum Tests {
         exit(failures == 0 ? 0 : 1)
     }
 
-    /// A record as the cases write it, each key that `expect` has
     static func records(_ c: [String: Any]) {
         let about = c["about"]!
         guard let expect = c["expect"] as? [String: Any] else {
@@ -725,7 +700,7 @@ enum Tests {
         }
     }
 
-    /// Whether a value is the JSON value of a case, `null` being nil
+    /// `null` being nil
     static func same(_ a: Any?, _ b: Any) -> Bool {
         switch (a, b) {
         case (nil, is NSNull): true
