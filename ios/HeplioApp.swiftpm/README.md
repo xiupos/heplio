@@ -1,6 +1,6 @@
 # Heplio for iPhone and iPad
 
-The iOS and iPadOS app of [Heplio](..), a search of INSPIRE-HEP. It keeps no papers: copy a paper's key or BibTeX into your library.
+The iOS and iPadOS app of [Heplio](../..), a search of INSPIRE-HEP. It keeps no papers: copy a paper's key or BibTeX into your library.
 
 ## Usage
 
@@ -13,4 +13,4 @@ The iOS and iPadOS app of [Heplio](..), a search of INSPIRE-HEP. It keeps no pap
 
 ## Building
 
-This folder is a Swift Playgrounds project. Copy or sync it to an iPad as `HeplioApp.swiftpm` (iPadOS 26 or later), then open it in Swift Playgrounds and run it. It has no dependencies.
+This folder, `HeplioApp.swiftpm`, is a Swift Playgrounds project. Copy it to an iPad as it is (iPadOS 26 or later), then open it in Swift Playgrounds and run it. It has no dependencies.

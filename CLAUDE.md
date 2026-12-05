@@ -15,7 +15,7 @@ PDFs kept.
 ## The spec
 
 - **Behaviour** goes into `spec/SPEC.md` first, with examples in `spec/cases.json`, then into the
-  library (`heplio/src/lib.rs`), then into the iOS app (`ios/Sources/Core.swift`), or say that it
+  library (`heplio/src/lib.rs`), then into the iOS app (`ios/HeplioApp.swiftpm/Sources/Core.swift`), or say that it
   has not caught up.
 - `just test` runs the crates' tests and the iOS app's against `spec/cases.json`. Run it after
   any change to `spec/`.

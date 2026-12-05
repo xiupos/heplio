@@ -11,8 +11,8 @@ cli-test:
 
 # The iOS app's core, run against spec/cases.json on Linux
 ios-test:
-    swiftc -parse-as-library ios/Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test
-    swiftc -parse-as-library -typecheck ios/Sources/Core.swift ios/Sources/Fetch.swift
+    swiftc -parse-as-library ios/HeplioApp.swiftpm/Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test
+    swiftc -parse-as-library -typecheck ios/HeplioApp.swiftpm/Sources/Core.swift ios/HeplioApp.swiftpm/Sources/Fetch.swift
 
 # Run the GNOME app
 gtk-run:

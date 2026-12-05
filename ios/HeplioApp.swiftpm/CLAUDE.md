@@ -1,8 +1,8 @@
 # Heplio for iOS and iPadOS
 
 The iOS app's notes: what the code does not say, and what only the iPad can check. It does what
-`../spec/SPEC.md` says, in the platform's way; where the spec says nothing, the library's
-`../heplio/src/lib.rs` is the rule, and `../heplio/CLAUDE.md` has the reasons that do not depend
+`../../spec/SPEC.md` says, in the platform's way; where the spec says nothing, the library's
+`../../heplio/src/lib.rs` is the rule, and `../../heplio/CLAUDE.md` has the reasons that do not depend
 on the platform. Commands here run from this folder.
 
 **Keep it small enough to read.** Four source files, no subfolders. No library: no tags, notes,
@@ -11,8 +11,8 @@ or markup kept. Nothing is cached but a launch's PDFs.
 ## Environment
 
 - Swift Playgrounds on an iPad; there is no Mac and no Xcode. The project is written on Linux,
-  and this folder is copied to the iPad as it is, as `HeplioApp.swiftpm`: nothing in the app may
-  need a file outside it.
+  and Syncthing shares `ios/` with the iPad, so this folder is there as it
+  is, as `HeplioApp.swiftpm`: nothing in the app may need a file outside it.
 - `Package.swift` is as Playgrounds writes it: change it only as its app settings would, except
   for `additionalInfoPlistContentFilePath: "Info.plist"`. One target, `AppModule`, with
   `path: "."`, so every `.swift` file in the project is compiled. No packages, no extensions.
@@ -24,6 +24,7 @@ or markup kept. Nothing is cached but a launch's PDFs.
   on its dark ground; for a dark home screen, on none, its tracks a step lighter; for a tinted
   one, in greys on none), made from its SVG with `rsvg-convert` and ImageMagick, the orange
   accent colour, iOS 26, Swift 5 language mode. UI text is in English.
+- `../.stignore` keeps the build files of Playgrounds on the iPad.
 - A sync may leave copies of files, such as Syncthing's `*.sync-conflict-*`. In `Sources/` they
   cause "invalid redeclaration" errors: delete them first.
 
@@ -39,7 +40,7 @@ or markup kept. Nothing is cached but a launch's PDFs.
 ## Testing
 
 `Core.swift` builds on Linux (Swift 6.4 here). Its tests, at the end of the file under
-`#if os(Linux)`, run every section of `../spec/cases.json` as the crate's `tests/cases.rs` does.
+`#if os(Linux)`, run every section of `../../spec/cases.json` as the crate's `tests/cases.rs` does.
 
 ```sh
 swiftc -parse-as-library Sources/Core.swift -o /tmp/heplio-ios-test && /tmp/heplio-ios-test
