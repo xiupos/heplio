@@ -37,7 +37,7 @@ Lists give 25 papers unless `--limit`. Exit status: 0; 1 if nothing was found; 2
 
 ## Building
 
-Rust 1.88+, GLib. The app needs GTK 4.12+ and libadwaita 1.8+.
+Rust 1.93+, GLib. The app needs GTK 4.12+ and libadwaita 1.7+.
 
 ```sh
 cargo install --path heplio                                # the command only
