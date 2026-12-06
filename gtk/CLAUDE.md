@@ -31,7 +31,7 @@ dbus-run-session -- env GSETTINGS_BACKEND=keyfile GTK_A11Y=none DISPLAY=:99 WAYL
 
 Look with `DISPLAY=:99 import -window root /tmp/hv/shot.png`.
 
-- Wait a few seconds for the window. The field has the focus: `xdotool type 'a E.Witten.1'; xdotool key Return`.
+- Wait a few seconds for the window. The field has the focus: `xdotool type 'a Edward.Witten.1'; xdotool key Return`.
 - `xdotool key` without `--window`: GTK ignores synthetic events.
 - `GSETTINGS_BACKEND=keyfile` keeps settings in `$XDG_CONFIG_HOME/glib-2.0/settings/keyfile`, apart from the user's. The command's `saved` reads them with the same two variables.
 - `xdotool search --onlyvisible --name .` then `windowsize` shows narrow layouts.

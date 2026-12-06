@@ -11,7 +11,7 @@ A search of [INSPIRE-HEP](https://inspirehep.net), on GNOME, in a terminal, and 
 
 ## The GNOME app
 
-Search in INSPIRE's [syntax](https://help.inspirehep.net/knowledge-base/inspire-paper-search/) (`a J.M.Maldacena.1`, `t black hole and topcite 100+`) or by arXiv number, DOI, texkey, or link. Sort by date, citations, or relevance. A paper's citations, references, and authors open as searches. `Space` on a paper previews its PDF. The star saves the query.
+Search in INSPIRE's [syntax](https://help.inspirehep.net/knowledge-base/inspire-paper-search/) (`a Juan.M.Maldacena.1`, `t black hole and topcite 100+`) or by arXiv number, DOI, texkey, or link. Sort by date, citations, or relevance. A paper's citations, references, and authors open as searches. `Space` on a paper previews its PDF. The star saves the query.
 
 | Key | Action |
 |---|---|
@@ -23,9 +23,9 @@ Search in INSPIRE's [syntax](https://help.inspirehep.net/knowledge-base/inspire-
 ## The command
 
 ```sh
-heplio search a J.M.Maldacena.1 --sort cited
+heplio search a Juan.M.Maldacena.1 --sort cited
 heplio show 1207.7214
-heplio search 'a E.Witten.1 and de > today - 7' --bibtex > week.bib
+heplio search 'a Edward.Witten.1 and de > today - 7' --bibtex > week.bib
 heplio refs 1207.7214 --limit 200 --bibtex > refs.bib
 heplio cites Maldacena:1997re --sort cited --keys
 heplio saved                     # the queries saved in the app
