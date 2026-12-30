@@ -1,17 +1,20 @@
 # Heplio
 
-A search of [INSPIRE-HEP](https://inspirehep.net), on GNOME, in a terminal, and on iPhone and iPad. It keeps no papers: copy a paper's key or BibTeX into your own library. Not affiliated with INSPIRE.
+A search of [INSPIRE-HEP](https://inspirehep.net) that keeps no papers. Copy a paper's key or BibTeX into your own library. Not affiliated with INSPIRE.
 
-| Folder | |
+| | |
 |---|---|
-| [spec](spec) | What every program does ([SPEC.md](spec/SPEC.md)) and its test cases |
-| [heplio](heplio) | The library and the `heplio` command (Rust) |
-| [gtk](gtk) | For GNOME (Rust, GTK 4, libadwaita) |
-| [ios](ios/HeplioApp.swiftpm) | For iPhone and iPad (SwiftUI, Swift Playgrounds) |
+| [spec](spec/SPEC.md) | What every program does |
+| [heplio](heplio) | The command (Rust) |
+| [gtk](gtk) | The GNOME app (Rust, GTK 4, libadwaita) |
+| [ios](ios/HeplioApp.swiftpm) | The iPhone and iPad app (SwiftUI) |
 
 ## The GNOME app
 
-Search in INSPIRE's [syntax](https://help.inspirehep.net/knowledge-base/inspire-paper-search/) (`a Juan.M.Maldacena.1`, `t black hole and topcite 100+`) or by arXiv number, DOI, texkey, or link. Sort by date, citations, or relevance. A paper's citations, references, and authors open as searches. `Space` on a paper previews its PDF. The star saves the query.
+- Search in INSPIRE's [syntax](https://help.inspirehep.net/knowledge-base/inspire-paper-search/), or by arXiv number, DOI, texkey, or link
+- Sort by date, citations, or relevance
+- Open a paper's citations, references, and authors as searches
+- Save a query with the star
 
 | Key | Action |
 |---|---|
@@ -25,15 +28,11 @@ Search in INSPIRE's [syntax](https://help.inspirehep.net/knowledge-base/inspire-
 ```sh
 heplio search a Juan.M.Maldacena.1 --sort cited
 heplio show 1207.7214
-heplio search 'a Edward.Witten.1 and de > today - 7' --bibtex > week.bib
 heplio refs 1207.7214 --limit 200 --bibtex > refs.bib
-heplio cites Maldacena:1997re --sort cited --keys
-heplio saved                     # the queries saved in the app
-heplio saved 1 --bibtex
-heplio search 'topcite 1000+' --count
+heplio saved 1 --keys    # the first query saved in the app
 ```
 
-Lists give 25 papers unless `--limit`. Exit status: 0; 1 if nothing was found; 2 if it could not run.
+`heplio --help` has the rest. The exit status is 1 if nothing was found, and 2 if the command could not run.
 
 ## Installing
 

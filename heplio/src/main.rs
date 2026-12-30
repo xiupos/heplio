@@ -10,7 +10,7 @@ use std::time::Duration;
 const PAUSE: Duration = Duration::from_millis(350);
 
 #[derive(Parser)]
-#[command(version, about = "Search INSPIRE-HEP: list papers, or print their keys or BibTeX")]
+#[command(version, about = "Search INSPIRE-HEP")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -18,8 +18,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// The papers a query finds: INSPIRE's search syntax, an arXiv number, DOI, texkey, or link
+    /// List the papers a query finds
     Search {
+        /// INSPIRE's search syntax, an arXiv number, DOI, texkey, or link
         #[arg(required = true)]
         query: Vec<String>,
         #[arg(short, long, value_enum, default_value_t = Sort::Recent)]
@@ -27,30 +28,34 @@ enum Command {
         #[command(flatten)]
         list: List,
     },
-    /// One paper, in detail, by its arXiv number, DOI, texkey, or link
+    /// Show one paper in detail
     Show {
+        /// An arXiv number, DOI, texkey, or link
         id: String,
         #[command(flatten)]
         out: One,
     },
-    /// The papers a paper cites
+    /// List the papers a paper cites
     Refs {
+        /// An arXiv number, DOI, texkey, or link
         id: String,
         #[arg(short, long, value_enum, default_value_t = Sort::Recent)]
         sort: Sort,
         #[command(flatten)]
         list: List,
     },
-    /// The papers that cite a paper
+    /// List the papers that cite a paper
     Cites {
+        /// An arXiv number, DOI, texkey, or link
         id: String,
         #[arg(short, long, value_enum, default_value_t = Sort::Recent)]
         sort: Sort,
         #[command(flatten)]
         list: List,
     },
-    /// The queries saved in the app; with a number, its papers, in its sort
+    /// List the saved queries, or the papers of one
     Saved {
+        /// The query to run, in its sort, by its number in the list
         number: Option<usize>,
         #[command(flatten)]
         list: List,
